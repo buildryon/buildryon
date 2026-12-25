@@ -1,0 +1,2170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Buildryon — Next-Gen Web & 3D Digital Studio</title>
+<meta name="description" content="Buildryon builds fast, interactive, mobile-first websites and 3D experiences that grow your business." />
+
+<!-- Favicon: <> inside a rounded box -->
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%230066FF'/><text x='50%25' y='54%25' font-family='Arial,sans-serif' font-size='28' font-weight='800' fill='white' text-anchor='middle' dominant-baseline='middle'>&lt;/&gt;</text></svg>" />
+
+<!-- Tailwind -->
+<script src="https://cdn.tailwindcss.com"></script>
+
+<!-- Google Fonts -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+<!-- Lucide Icons -->
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+
+<!-- Three.js -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          navy: '#0B132B',
+          slate: '#4A5568',
+          ice: '#F6F9FC',
+          brand: '#0066FF',
+          cyan: '#00C2FF',
+        },
+        fontFamily: {
+          display: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+          body: ['Inter', 'system-ui', 'sans-serif'],
+        },
+        letterSpacing: {
+          tightest: '-0.04em',
+        },
+      }
+    }
+  }
+</script>
+
+<style>
+  * { -webkit-tap-highlight-color: transparent; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: 'Inter', sans-serif;
+    background: #ffffff;
+    color: #0B132B;
+    overflow-x: hidden;
+  }
+  h1,h2,h3,h4,h5,h6 { font-family: 'Plus Jakarta Sans', sans-serif; letter-spacing: -0.03em; }
+
+  .glass-nav {
+    background: rgba(255,255,255,0.72);
+    backdrop-filter: saturate(180%) blur(18px);
+    -webkit-backdrop-filter: saturate(180%) blur(18px);
+    border-bottom: 1px solid rgba(11,19,43,0.06);
+  }
+
+  .grad-text {
+    background: linear-gradient(135deg, #0066FF 0%, #00C2FF 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    color: transparent;
+  }
+  .grad-btn {
+    background: linear-gradient(135deg, #0066FF 0%, #00C2FF 100%);
+    box-shadow: 0 10px 30px -10px rgba(0,102,255,0.55), inset 0 1px 0 rgba(255,255,255,0.35);
+    transition: transform .25s ease, box-shadow .25s ease;
+  }
+  .grad-btn:hover { transform: translateY(-2px); box-shadow: 0 18px 40px -10px rgba(0,102,255,0.7), inset 0 1px 0 rgba(255,255,255,0.4); }
+  .grad-btn:disabled { opacity: 0.7; cursor: not-allowed; transform: none; }
+
+  .pill {
+    display: inline-flex; align-items: center; gap: .5rem;
+    padding: .4rem .9rem;
+    border-radius: 999px;
+    background: linear-gradient(135deg, rgba(0,102,255,0.08), rgba(0,194,255,0.08));
+    border: 1px solid rgba(0,102,255,0.18);
+    font-weight: 600; font-size: .78rem;
+    color: #0B132B;
+  }
+  .pill-dot {
+    width: 6px; height: 6px; border-radius: 999px;
+    background: linear-gradient(135deg,#0066FF,#00C2FF);
+    box-shadow: 0 0 12px #00C2FF;
+    animation: pulseDot 1.6s ease-in-out infinite;
+  }
+  @keyframes pulseDot {
+    0%,100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.4); opacity: .6; }
+  }
+
+  .typed-cursor {
+    display: inline-block; width: 3px; height: 1em; margin-left: 4px;
+    background: linear-gradient(180deg,#0066FF,#00C2FF);
+    vertical-align: -0.15em;
+    animation: blink 1s steps(2) infinite;
+  }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  #hero-canvas {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%;
+    z-index: 0;
+  }
+
+  .browser {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    background: #ffffff;
+    border-radius: 14px;
+    box-shadow:
+      0 40px 80px -30px rgba(11,19,43,0.35),
+      0 20px 40px -20px rgba(0,102,255,0.25),
+      inset 0 0 0 1px rgba(11,19,43,0.06);
+    overflow: hidden;
+    transform-style: preserve-3d;
+    transition: transform .4s ease;
+  }
+  .browser-bar {
+    display: flex; align-items: center; gap: 6px;
+    padding: 10px 14px;
+    background: linear-gradient(180deg, #FAFBFD, #F1F4F9);
+    border-bottom: 1px solid rgba(11,19,43,0.06);
+  }
+  .browser-dot { width: 10px; height: 10px; border-radius: 999px; }
+  .browser-url {
+    margin-left: 10px;
+    padding: 4px 10px;
+    background: #fff;
+    border-radius: 6px;
+    border: 1px solid rgba(11,19,43,0.08);
+    font-size: 11px;
+    color: #4A5568;
+    font-family: 'Inter', monospace;
+    display: flex; align-items: center; gap: 6px;
+  }
+
+  .code-panel {
+    background: linear-gradient(180deg, #0B132B, #111C3A);
+    color: #E2E8F0;
+    font-family: 'JetBrains Mono', 'Courier New', monospace;
+    font-size: 10px;
+    line-height: 1.55;
+    padding: 12px;
+    border-radius: 0 0 12px 12px;
+    height: 100%;
+    overflow: hidden;
+    position: relative;
+  }
+  .code-line { white-space: nowrap; }
+  .code-line .t { color: #00C2FF; }
+  .code-line .a { color: #7DD3FC; }
+  .code-line .v { color: #FCD34D; }
+  .code-line .c { color: #64748B; font-style: italic; }
+  .code-line .k { color: #C084FC; }
+  .code-line .s { color: #86EFAC; }
+
+  .typing-caret::after {
+    content: '▍';
+    color: #00C2FF;
+    animation: blink 1s steps(2) infinite;
+    margin-left: 2px;
+  }
+
+  .ui-preview {
+    position: relative;
+    height: 100%;
+    background: #fff;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .wf-block {
+    border-radius: 8px;
+    background: #EEF2F7;
+    transition: all .6s cubic-bezier(.2,.8,.2,1);
+  }
+  .wf-hero { height: 38%; }
+  .wf-row { display: flex; gap: 8px; height: 22%; }
+  .wf-col { flex: 1; }
+  .wf-foot { height: 14%; }
+
+  .ui-preview.live .wf-hero {
+    background: linear-gradient(135deg, #0066FF, #00C2FF);
+    box-shadow: 0 8px 20px -8px rgba(0,102,255,0.5);
+  }
+  .ui-preview.live .wf-col:nth-child(1) {
+    background: linear-gradient(135deg, #0B132B, #1E293B);
+    box-shadow: 0 6px 14px -6px rgba(11,19,43,0.4);
+  }
+  .ui-preview.live .wf-col:nth-child(2) {
+    background: #fff;
+    border: 1px solid #E2E8F0;
+    box-shadow: 0 6px 14px -6px rgba(0,102,255,0.25);
+  }
+  .ui-preview.live .wf-col:nth-child(3) {
+    background: linear-gradient(135deg, #00C2FF, #7DD3FC);
+    box-shadow: 0 6px 14px -6px rgba(0,194,255,0.5);
+  }
+  .ui-preview.live .wf-foot { background: #0B132B; }
+
+  .float-badge {
+    position: absolute;
+    padding: 8px 14px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .02em;
+    box-shadow: 0 12px 30px -10px rgba(11,19,43,0.25);
+    animation: floatY 4s ease-in-out infinite;
+    z-index: 5;
+  }
+  .badge-speed {
+    top: 10%; right: -8%;
+    background: linear-gradient(135deg,#0066FF,#00C2FF);
+    color: #fff;
+  }
+  .badge-3d {
+    bottom: 14%; left: -6%;
+    background: #fff;
+    color: #0B132B;
+    border: 1px solid rgba(0,102,255,0.2);
+    animation-delay: -2s;
+  }
+  @keyframes floatY {
+    0%,100% { transform: translateY(0) rotate(-2deg); }
+    50% { transform: translateY(-10px) rotate(2deg); }
+  }
+
+  .service-card {
+    background: #fff;
+    border: 1px solid rgba(11,19,43,0.06);
+    border-radius: 1rem;
+    padding: 1.5rem;
+    transition: transform .3s ease, box-shadow .3s ease, border-color .3s ease;
+    position: relative;
+    overflow: hidden;
+  }
+  .service-card:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 24px 50px -20px rgba(0,102,255,0.25);
+    border-color: rgba(0,102,255,0.25);
+  }
+  .service-card::after {
+    content: '';
+    position: absolute;
+    top: 0; right: 0;
+    width: 140px; height: 140px;
+    background: radial-gradient(circle, rgba(0,194,255,0.18), transparent 70%);
+    opacity: 0;
+    transition: opacity .4s ease;
+    pointer-events: none;
+  }
+  .service-card:hover::after { opacity: 1; }
+  .service-num {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-weight: 800;
+    font-size: 2rem;
+    background: linear-gradient(135deg, #0066FF, #00C2FF);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    line-height: 1;
+  }
+
+  .project-card {
+    background: #fff;
+    border-radius: 1rem;
+    overflow: hidden;
+    border: 1px solid rgba(11,19,43,0.06);
+    transition: transform .35s ease, box-shadow .35s ease;
+  }
+  .project-card:hover {
+    transform: translateY(-8px);
+    box-shadow: 0 30px 60px -25px rgba(0,102,255,0.3);
+  }
+  .project-thumb {
+    aspect-ratio: 16 / 9;
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(135deg, #0d1424, #101a30);
+  }
+  .project-thumb img.thumb-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    transition: transform .5s ease;
+  }
+  .project-card:hover .project-thumb img.thumb-img {
+    transform: scale(1.04);
+  }
+  .mockup-fallback {
+    position: absolute;
+    inset: 0;
+  }
+  .mini-browser {
+    position: absolute;
+    inset: 6%;
+    background: #fff;
+    border-radius: 8px;
+    box-shadow: 0 20px 40px -15px rgba(11,19,43,0.45);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .mini-bar {
+    height: 14px;
+    background: linear-gradient(180deg, #F1F4F9, #E5E9F0);
+    display: flex; align-items: center; gap: 3px;
+    padding: 0 6px;
+    border-bottom: 1px solid rgba(11,19,43,0.06);
+    flex-shrink: 0;
+  }
+  .mini-dot { width: 4px; height: 4px; border-radius: 999px; background: #CBD5E1; }
+  .mini-body { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+  .filter-btn {
+    padding: .55rem 1.1rem;
+    border-radius: 999px;
+    font-size: .85rem;
+    font-weight: 600;
+    color: #4A5568;
+    border: 1px solid rgba(11,19,43,0.08);
+    background: #fff;
+    transition: all .25s ease;
+    white-space: nowrap;
+  }
+  .filter-btn:hover { color: #0066FF; border-color: rgba(0,102,255,0.25); }
+  .filter-btn.active {
+    background: linear-gradient(135deg,#0066FF,#00C2FF);
+    color: #fff;
+    border-color: transparent;
+    box-shadow: 0 8px 20px -8px rgba(0,102,255,0.5);
+  }
+
+  .metrics-strip {
+    background: linear-gradient(135deg, #E8F1FF 0%, #D7F1FF 50%, #E8F1FF 100%);
+    position: relative;
+    overflow: hidden;
+  }
+  .metrics-strip::before {
+    content: '';
+    position: absolute; inset: 0;
+    background:
+      radial-gradient(circle at 20% 30%, rgba(0,102,255,0.15), transparent 40%),
+      radial-gradient(circle at 80% 70%, rgba(0,194,255,0.18), transparent 40%);
+    pointer-events: none;
+  }
+
+  .faq-item {
+    border: 1px solid rgba(11,19,43,0.08);
+    border-radius: 1rem;
+    background: #fff;
+    overflow: hidden;
+    transition: border-color .25s ease, box-shadow .25s ease;
+  }
+  .faq-item.open {
+    border-color: rgba(0,102,255,0.25);
+    box-shadow: 0 16px 40px -20px rgba(0,102,255,0.2);
+  }
+  .faq-q {
+    padding: 1.25rem 1.5rem;
+    display: flex; justify-content: space-between; align-items: center;
+    cursor: pointer;
+    font-weight: 600;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    gap: 1rem;
+  }
+  .faq-a {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height .4s ease, padding .4s ease;
+    padding: 0 1.5rem;
+    color: #4A5568;
+    font-size: .95rem;
+    line-height: 1.7;
+  }
+  .faq-item.open .faq-a { max-height: 300px; padding: 0 1.5rem 1.25rem; }
+  .faq-icon {
+    transition: transform .35s ease;
+    flex-shrink: 0;
+    color: #0066FF;
+  }
+  .faq-item.open .faq-icon { transform: rotate(45deg); }
+
+  .form-input {
+    width: 100%;
+    padding: .9rem 1rem;
+    border-radius: .75rem;
+    border: 1px solid rgba(11,19,43,0.1);
+    background: #fff;
+    font-family: 'Inter', sans-serif;
+    font-size: .95rem;
+    transition: border-color .2s ease, box-shadow .2s ease;
+    min-height: 48px;
+  }
+  .form-input:focus {
+    outline: none;
+    border-color: #0066FF;
+    box-shadow: 0 0 0 4px rgba(0,102,255,0.12);
+  }
+
+  .drawer {
+    position: fixed;
+    top: 0; right: 0;
+    width: 82%; max-width: 340px;
+    height: 100vh;
+    background: #fff;
+    box-shadow: -20px 0 60px -20px rgba(11,19,43,0.25);
+    transform: translateX(100%);
+    transition: transform .35s cubic-bezier(.2,.8,.2,1);
+    z-index: 60;
+    padding: 5rem 2rem 2rem;
+    display: flex; flex-direction: column; gap: 1rem;
+  }
+  .drawer.open { transform: translateX(0); }
+  .drawer-overlay {
+    position: fixed; inset: 0;
+    background: rgba(11,19,43,0.35);
+    backdrop-filter: blur(4px);
+    opacity: 0; pointer-events: none;
+    transition: opacity .3s ease;
+    z-index: 55;
+  }
+  .drawer-overlay.open { opacity: 1; pointer-events: auto; }
+
+  .reveal {
+    opacity: 0;
+    transform: translateY(24px);
+    transition: opacity .7s ease, transform .7s ease;
+  }
+  .reveal.in { opacity: 1; transform: translateY(0); }
+
+  ::-webkit-scrollbar { width: 10px; }
+  ::-webkit-scrollbar-track { background: #F6F9FC; }
+  ::-webkit-scrollbar-thumb { background: linear-gradient(180deg,#0066FF,#00C2FF); border-radius: 10px; }
+
+  button, a.btn { min-height: 48px; }
+
+  .section-label {
+    display: inline-flex; align-items: center; gap: .5rem;
+    font-size: .8rem; font-weight: 700; letter-spacing: .15em;
+    text-transform: uppercase;
+    color: #0066FF;
+  }
+  .section-label::before {
+    content: '';
+    width: 24px; height: 2px;
+    background: linear-gradient(90deg,#0066FF,#00C2FF);
+    border-radius: 2px;
+  }
+
+  .hero-grid {
+    background-image:
+      linear-gradient(rgba(11,19,43,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(11,19,43,0.04) 1px, transparent 1px);
+    background-size: 48px 48px;
+    mask-image: radial-gradient(ellipse at center, #000 40%, transparent 80%);
+    -webkit-mask-image: radial-gradient(ellipse at center, #000 40%, transparent 80%);
+  }
+
+  @media (max-width: 768px) {
+    .badge-speed { right: -4%; top: 4%; }
+    .badge-3d { left: -2%; bottom: 8%; }
+  }
+
+  /* Laptop 3D */
+  .laptop-stage { perspective: 1200px; perspective-origin: 50% 40%; }
+  .laptop {
+    position: relative; width: 100%; max-width: 560px; margin: 0 auto;
+    transform-style: preserve-3d; transition: transform .35s cubic-bezier(.2,.8,.2,1);
+  }
+  .laptop-screen {
+    position: relative; background: linear-gradient(180deg, #0B132B, #111C3A);
+    border-radius: 18px 18px 4px 4px; padding: 14px 14px 18px;
+    box-shadow: 0 30px 60px -20px rgba(0,102,255,0.35), inset 0 0 0 1px rgba(255,255,255,0.06);
+  }
+  .laptop-screen::before {
+    content: ''; position: absolute; top: 8px; left: 50%; transform: translateX(-50%);
+    width: 6px; height: 6px; border-radius: 999px; background: #1E293B;
+  }
+  .laptop-display {
+    position: relative; aspect-ratio: 16 / 10; background: #0B132B;
+    border-radius: 6px; overflow: hidden; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.04);
+  }
+  .laptop-base {
+    height: 14px; background: linear-gradient(180deg, #CBD5E1, #94A3B8);
+    border-radius: 0 0 18px 18px; margin: 0 4%; position: relative;
+    box-shadow: 0 8px 20px -8px rgba(11,19,43,0.3);
+  }
+  .laptop-base::before {
+    content: ''; position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+    width: 18%; height: 4px; background: #64748B; border-radius: 0 0 6px 6px;
+  }
+  .laptop-shadow {
+    position: absolute; bottom: -30px; left: 10%; right: 10%; height: 40px;
+    background: radial-gradient(ellipse at center, rgba(0,102,255,0.35), transparent 70%);
+    filter: blur(18px); z-index: -1; transition: transform .35s ease;
+  }
+  .screen-stage { position: absolute; inset: 0; opacity: 0; transition: opacity .6s ease; pointer-events: none; }
+  .screen-stage.active { opacity: 1; pointer-events: auto; }
+  .stage-code {
+    background: linear-gradient(180deg, #0B132B, #0F1A35); padding: 14px;
+    font-family: 'JetBrains Mono', 'Courier New', monospace; font-size: 10px;
+    line-height: 1.6; color: #E2E8F0; overflow: hidden;
+  }
+  .stage-code .code-line .t { color: #00C2FF; }
+  .stage-code .code-line .a { color: #7DD3FC; }
+  .stage-code .code-line .v { color: #FCD34D; }
+  .stage-code .code-line .c { color: #64748B; font-style: italic; }
+  .stage-code .code-line .k { color: #C084FC; }
+  .stage-code .code-line .s { color: #86EFAC; }
+  .stage-code .typing-caret::after { content: '▍'; color: #00C2FF; animation: blink 1s steps(2) infinite; margin-left: 2px; }
+  .code-status-pill {
+    position: absolute; top: 10px; right: 10px; padding: 4px 10px; border-radius: 999px;
+    background: rgba(0,194,255,0.15); border: 1px solid rgba(0,194,255,0.3); color: #7DD3FC;
+    font-size: 9px; font-weight: 600; display: flex; align-items: center; gap: 5px; font-family: 'Inter', sans-serif;
+  }
+  .code-status-pill::before {
+    content: ''; width: 5px; height: 5px; border-radius: 999px; background: #00C2FF;
+    box-shadow: 0 0 8px #00C2FF; animation: pulseDot 1.4s ease-in-out infinite;
+  }
+  .stage-wireframe { background: linear-gradient(180deg, #0B132B, #0F1A35); padding: 12px; display: grid; grid-template-rows: auto 1fr auto; gap: 8px; }
+  .wf-el {
+    border: 1.5px solid rgba(0,194,255,0.5); border-radius: 6px; background: rgba(0,102,255,0.05);
+    position: relative; opacity: 0; transform: translateY(20px) scale(0.9);
+    transition: all .6s cubic-bezier(.34,1.56,.64,1); box-shadow: 0 0 0 0 rgba(0,194,255,0);
+  }
+  .stage-wireframe.active .wf-el { opacity: 1; transform: translateY(0) scale(1); box-shadow: 0 0 20px -5px rgba(0,194,255,0.4); }
+  .wf-el::before {
+    content: attr(data-label); position: absolute; top: 4px; left: 6px; font-size: 8px;
+    color: #7DD3FC; font-family: 'Inter', sans-serif; font-weight: 600; letter-spacing: .05em; text-transform: uppercase;
+  }
+  .wf-nav { height: 14%; }
+  .wf-hero-block { height: 42%; }
+  .wf-cards-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; height: 28%; }
+  .wf-cta { height: 10%; }
+  .stage-live { background: #fff; display: flex; flex-direction: column; }
+  .live-nav { height: 14%; background: linear-gradient(135deg, #0B132B, #1E293B); display: flex; align-items: center; padding: 0 10px; gap: 6px; }
+  .live-logo { width: 18px; height: 18px; border-radius: 4px; background: linear-gradient(135deg, #0066FF, #00C2FF); }
+  .live-nav-item { height: 4px; width: 24px; background: rgba(255,255,255,0.3); border-radius: 2px; }
+  .live-hero { flex: 1; background: linear-gradient(135deg, #0066FF, #00C2FF); position: relative; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 10px; overflow: hidden; }
+  .live-hero::before { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 30% 40%, rgba(255,255,255,0.25), transparent 50%); }
+  .live-hero-title { width: 60%; height: 8px; background: rgba(255,255,255,0.95); border-radius: 4px; margin-bottom: 5px; }
+  .live-hero-sub { width: 40%; height: 4px; background: rgba(255,255,255,0.6); border-radius: 2px; margin-bottom: 10px; }
+  .live-hero-btn { padding: 4px 12px; background: #fff; color: #0066FF; font-size: 8px; font-weight: 700; border-radius: 999px; box-shadow: 0 4px 12px -3px rgba(0,0,0,0.2); }
+  .live-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 8px; background: #F6F9FC; }
+  .live-card { background: #fff; border-radius: 4px; padding: 6px; box-shadow: 0 2px 6px -2px rgba(11,19,43,0.1); }
+  .live-card-img { height: 14px; border-radius: 2px; background: linear-gradient(135deg, #E0E7FF, #DBEAFE); margin-bottom: 4px; }
+  .live-card-line { height: 3px; background: #E2E8F0; border-radius: 2px; margin-bottom: 2px; }
+  .live-card-line.short { width: 60%; }
+  .live-badge { position: absolute; padding: 4px 10px; border-radius: 999px; font-size: 9px; font-weight: 700; display: flex; align-items: center; gap: 4px; animation: floatY 3s ease-in-out infinite; z-index: 5; box-shadow: 0 8px 20px -6px rgba(0,102,255,0.4); }
+  .live-badge-speed { top: 8%; right: 4%; background: linear-gradient(135deg,#0066FF,#00C2FF); color: #fff; }
+  .live-badge-live { bottom: 12%; left: 4%; background: #fff; color: #0B132B; border: 1px solid rgba(0,102,255,0.2); }
+  .live-badge-live::before { content: ''; width: 6px; height: 6px; border-radius: 999px; background: #22C55E; box-shadow: 0 0 8px #22C55E; animation: pulseDot 1.4s ease-in-out infinite; }
+  .spark { position: absolute; width: 4px; height: 4px; border-radius: 999px; background: #00C2FF; box-shadow: 0 0 8px #00C2FF; opacity: 0; }
+  .stage-live.active .spark { animation: sparkFly 2.5s ease-in-out infinite; }
+  .spark:nth-child(1) { top: 20%; left: 10%; animation-delay: 0s; }
+  .spark:nth-child(2) { top: 40%; left: 80%; animation-delay: 0.5s; }
+  .spark:nth-child(3) { top: 70%; left: 30%; animation-delay: 1s; }
+  .spark:nth-child(4) { top: 60%; left: 60%; animation-delay: 1.5s; }
+  @keyframes sparkFly {
+    0% { opacity: 0; transform: translateY(0) scale(0); }
+    20% { opacity: 1; transform: translateY(-10px) scale(1); }
+    100% { opacity: 0; transform: translateY(-40px) scale(0.3); }
+  }
+  .laptop-controls { display: flex; gap: 8px; justify-content: center; margin-top: 20px; }
+  .ctrl-btn {
+    padding: 8px 16px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #fff;
+    border: 1px solid rgba(11,19,43,0.1); color: #0B132B; display: inline-flex; align-items: center;
+    gap: 6px; cursor: pointer; transition: all .25s ease; min-height: 36px;
+  }
+  .ctrl-btn:hover { border-color: #0066FF; color: #0066FF; }
+  .ctrl-btn.primary { background: linear-gradient(135deg,#0066FF,#00C2FF); color: #fff; border-color: transparent; box-shadow: 0 6px 16px -6px rgba(0,102,255,0.5); }
+  .ctrl-btn.primary:hover { transform: translateY(-2px); }
+  .step-card { position: relative; padding: 1.25rem; background: #fff; border: 1px solid rgba(11,19,43,0.06); border-radius: 1rem; transition: all .35s ease; overflow: hidden; }
+  .step-card::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: linear-gradient(180deg,#0066FF,#00C2FF); transform: scaleY(0); transform-origin: top; transition: transform .4s ease; }
+  .step-card.active { border-color: rgba(0,102,255,0.25); box-shadow: 0 12px 30px -15px rgba(0,102,255,0.25); transform: translateX(4px); }
+  .step-card.active::before { transform: scaleY(1); }
+  .step-num { font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; font-size: 1.1rem; color: #0066FF; opacity: 0.4; transition: opacity .3s ease; }
+  .step-card.active .step-num { opacity: 1; }
+
+  /* Charts */
+  .chart-card { background: #fff; border: 1px solid rgba(11,19,43,0.06); border-radius: 1.25rem; padding: 1.75rem; transition: transform .3s ease, box-shadow .3s ease; }
+  .chart-card:hover { transform: translateY(-4px); box-shadow: 0 20px 40px -20px rgba(0,102,255,0.2); }
+  .chart-svg { width: 100%; height: auto; display: block; }
+  .chart-path { fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1000; stroke-dashoffset: 1000; transition: stroke-dashoffset 2s ease; }
+  .chart-path.animate { stroke-dashoffset: 0; }
+  .chart-area { opacity: 0; transition: opacity 1.5s ease .5s; }
+  .chart-area.animate { opacity: 0.25; }
+  .chart-dot { opacity: 0; transition: opacity .4s ease, transform .3s ease; cursor: pointer; transform-origin: center; }
+  .chart-dot.animate { opacity: 1; }
+  .chart-dot:hover { transform: scale(1.5); }
+  .chart-tooltip { position: absolute; padding: 6px 10px; background: #0B132B; color: #fff; font-size: 11px; font-weight: 600; border-radius: 6px; pointer-events: none; opacity: 0; transition: opacity .2s ease; white-space: nowrap; z-index: 10; }
+  .chart-tooltip.show { opacity: 1; }
+  .progress-row { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+  .progress-row:last-child { margin-bottom: 0; }
+  .progress-label { flex: 0 0 130px; font-size: .85rem; font-weight: 600; color: #0B132B; }
+  .progress-track { flex: 1; height: 10px; background: #F1F5F9; border-radius: 999px; overflow: hidden; position: relative; }
+  .progress-fill { height: 100%; border-radius: 999px; width: 0; transition: width 1.5s cubic-bezier(.2,.8,.2,1); position: relative; }
+  .progress-fill.brand { background: linear-gradient(90deg,#0066FF,#00C2FF); }
+  .progress-fill.muted { background: linear-gradient(90deg,#CBD5E1,#94A3B8); }
+  .progress-value { flex: 0 0 70px; text-align: right; font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; font-size: .95rem; }
+  .progress-value.brand { color: #0066FF; }
+  .progress-value.muted { color: #64748B; }
+
+  /* Contact social strip */
+  .contact-social { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 1.5rem; }
+  .contact-social a {
+    display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; border-radius: 999px;
+    background: #fff; border: 1px solid rgba(11,19,43,0.08); font-size: .85rem; font-weight: 600;
+    color: #0B132B; transition: all .25s ease; min-height: 44px;
+  }
+  .contact-social a:hover { border-color: #0066FF; color: #0066FF; transform: translateY(-2px); box-shadow: 0 8px 20px -8px rgba(0,102,255,0.25); }
+  .contact-social a .brand-logo { display: inline-flex; }
+
+  @media (max-width: 768px) {
+    .progress-label { flex: 0 0 90px; font-size: .75rem; }
+    .progress-value { flex: 0 0 55px; font-size: .85rem; }
+    .stage-code { font-size: 8px; padding: 10px; }
+    .code-status-pill { font-size: 8px; padding: 3px 8px; }
+  }
+
+  /* ============ S-CURVE RAILWAY TRACK ============ */
+  #what-we-do { position: relative; overflow: hidden; }
+  .railway-container { position: relative; margin-top: 2rem; overflow: visible; }
+  .railway-svg { position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 600px; height: 100%; pointer-events: none; z-index: 1; }
+  .railway-boxes { position: relative; z-index: 2; }
+  .railway-box { opacity: 0; transition: opacity .8s ease, transform .8s cubic-bezier(0.22, 1, 0.36, 1); filter: none; }
+  .railway-box.arrived { opacity: 1; transform: translate3d(0, 0, 0); }
+  .railway-box.from-left { transform: translate3d(-40px, 0, 0); }
+  .railway-box.from-right { transform: translate3d(40px, 0, 0); }
+  .railway-pin { opacity: 0; transition: opacity .5s ease; }
+  .railway-pin.visible { opacity: 1; }
+  @media (max-width: 768px) {
+    .railway-svg { display: none; }
+    .railway-box.from-left, .railway-box.from-right { transform: translate3d(0, 40px, 0); }
+  }
+</style>
+</head>
+<body class="font-body text-navy">
+
+<!-- ============ NAVBAR ============ -->
+<header class="glass-nav fixed top-0 left-0 right-0 z-50">
+  <nav class="max-w-7xl mx-auto px-5 md:px-8 h-16 md:h-20 flex items-center justify-between">
+    <a href="#" class="flex items-center gap-2.5 group">
+      <div class="relative w-9 h-9 rounded-lg bg-gradient-to-br from-brand to-cyan flex items-center justify-center shadow-lg shadow-brand/30">
+        <svg viewBox="0 0 24 24" class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="8 6 2 12 8 18"></polyline>
+          <polyline points="16 6 22 12 16 18"></polyline>
+        </svg>
+      </div>
+      <span class="font-display font-extrabold text-xl tracking-tightest">
+        <span class="text-navy">BUILD</span><span class="grad-text">RYON</span>
+      </span>
+    </a>
+
+    <div class="hidden md:flex items-center gap-8">
+      <a href="#services" class="text-sm font-medium text-slate hover:text-navy transition">Services</a>
+      <a href="#work" class="text-sm font-medium text-slate hover:text-navy transition">Featured Work</a>
+      <a href="#process" class="text-sm font-medium text-slate hover:text-navy transition">Process</a>
+      <a href="#faq" class="text-sm font-medium text-slate hover:text-navy transition">FAQ</a>
+    </div>
+
+    <div class="flex items-center gap-3">
+      <a href="#contact" class="hidden md:inline-flex items-center gap-2 grad-btn text-white text-sm font-semibold px-5 py-2.5 rounded-full">
+        Start a Project
+        <i data-lucide="arrow-right" class="w-4 h-4"></i>
+      </a>
+      <button id="menuBtn" class="md:hidden w-11 h-11 flex items-center justify-center rounded-lg border border-navy/10" aria-label="Menu">
+        <i data-lucide="menu" class="w-5 h-5"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+
+<!-- Mobile drawer -->
+<div id="drawerOverlay" class="drawer-overlay"></div>
+<aside id="drawer" class="drawer">
+  <button id="closeDrawer" class="absolute top-5 right-5 w-11 h-11 flex items-center justify-center rounded-lg border border-navy/10" aria-label="Close">
+    <i data-lucide="x" class="w-5 h-5"></i>
+  </button>
+  <a href="#services" class="drawer-link text-lg font-semibold py-2 border-b border-navy/5">Services</a>
+  <a href="#work" class="drawer-link text-lg font-semibold py-2 border-b border-navy/5">Featured Work</a>
+  <a href="#process" class="drawer-link text-lg font-semibold py-2 border-b border-navy/5">Process</a>
+  <a href="#faq" class="drawer-link text-lg font-semibold py-2 border-b border-navy/5">FAQ</a>
+  <a href="#contact" class="drawer-link mt-4 grad-btn text-white text-center font-semibold px-5 py-3 rounded-full">Start a Project →</a>
+</aside>
+
+<!-- ============ HERO ============ -->
+<section class="relative pt-24 md:pt-32 pb-16 md:pb-24 overflow-hidden">
+  <div class="absolute inset-0 hero-grid pointer-events-none"></div>
+  <div class="relative max-w-7xl mx-auto px-5 md:px-8 grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-14 items-center">
+
+    <div class="relative z-10">
+      <div class="pill mb-6">
+        <span class="pill-dot"></span>
+        Next-Gen Web & 3D Digital Studio
+      </div>
+
+      <h1 class="font-display font-extrabold text-4xl sm:text-5xl lg:text-6xl leading-[1.05] tracking-tightest">
+        We Build <br class="hidden sm:block"/>
+        <span id="typed" class="grad-text">Fast</span><span class="typed-cursor"></span>
+        <br class="hidden sm:block"/>
+        Websites That<br class="hidden sm:block"/>
+        Grow Your Business.
+      </h1>
+
+      <p class="mt-6 text-slate text-base md:text-lg leading-relaxed max-w-xl">
+        Buildryon turns ambitious ideas into fast, interactive, mobile-first websites — engineered with clean code, cinematic 3D, and conversion-focused design that actually moves the needle.
+      </p>
+
+      <div class="mt-8 flex flex-wrap gap-3">
+        <a href="#contact" class="grad-btn text-white font-semibold px-6 py-3.5 rounded-full inline-flex items-center gap-2">
+          Start a Project
+          <i data-lucide="arrow-right" class="w-4 h-4"></i>
+        </a>
+        <a href="#work" class="bg-white border border-navy/10 text-navy font-semibold px-6 py-3.5 rounded-full inline-flex items-center gap-2 hover:border-brand/40 hover:text-brand transition">
+          Explore Our Work
+          <i data-lucide="sparkles" class="w-4 h-4"></i>
+        </a>
+      </div>
+
+      <div class="mt-10 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm font-medium text-slate">
+        <div class="flex items-center gap-2">
+          <i data-lucide="check-circle-2" class="w-4 h-4 text-brand"></i>
+          100% Custom Code
+        </div>
+        <div class="flex items-center gap-2">
+          <i data-lucide="smartphone" class="w-4 h-4 text-brand"></i>
+          Mobile-First Speed
+        </div>
+        <div class="flex items-center gap-2">
+          <i data-lucide="search" class="w-4 h-4 text-brand"></i>
+          SEO Ready
+        </div>
+      </div>
+    </div>
+
+    <div class="relative h-[420px] sm:h-[480px] lg:h-[540px]">
+      <canvas id="hero-canvas"></canvas>
+
+      <div class="absolute inset-0 flex items-center justify-center px-4 md:px-8" style="perspective: 1200px;">
+        <div id="browserMock" class="browser w-full max-w-md" style="transform: rotateX(6deg) rotateY(-8deg);">
+          <div class="browser-bar">
+            <span class="browser-dot" style="background:#FF5F57"></span>
+            <span class="browser-dot" style="background:#FEBC2E"></span>
+            <span class="browser-dot" style="background:#28C840"></span>
+            <div class="browser-url">
+              <i data-lucide="lock" class="w-3 h-3 text-green-500"></i>
+              buildryon.com
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-0 h-[calc(100%-38px)]">
+            <div class="code-panel" id="codePanel">
+              <div id="codeLines"></div>
+            </div>
+            <div class="ui-preview" id="uiPreview">
+              <div class="wf-block wf-hero"></div>
+              <div class="wf-row">
+                <div class="wf-block wf-col"></div>
+                <div class="wf-block wf-col"></div>
+                <div class="wf-block wf-col"></div>
+              </div>
+              <div class="wf-block wf-foot"></div>
+            </div>
+          </div>
+
+          <div class="float-badge badge-speed flex items-center gap-1.5">
+            <i data-lucide="zap" class="w-3.5 h-3.5"></i>
+            99+ Speed
+          </div>
+          <div class="float-badge badge-3d flex items-center gap-1.5">
+            <i data-lucide="box" class="w-3.5 h-3.5 text-brand"></i>
+            3D Ready
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ WHAT WE DO (S-CURVE RAILWAY TRACK) ============ -->
+<section id="what-we-do" class="relative overflow-hidden bg-white py-20 md:py-28">
+  <div class="max-w-7xl mx-auto px-5 md:px-8">
+    <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-6 mb-12 reveal">
+      <div>
+        <div class="section-label mb-4">What We Do</div>
+        <h2 class="font-display font-extrabold text-3xl md:text-5xl tracking-tightest max-w-2xl">
+          Six disciplines. <span class="grad-text">One unstoppable studio.</span>
+        </h2>
+      </div>
+      <p class="text-slate max-w-md">
+        From pixel-perfect design to production-grade code and 3D experiences — we handle every layer so you can focus on your business.
+      </p>
+    </div>
+
+    <div class="railway-container" id="railwayContainer">
+      <svg class="railway-svg" id="railwaySvg" viewBox="0 0 600 900" preserveAspectRatio="xMidYMid meet">
+        <defs>
+          <linearGradient id="progressGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#0066FF"/>
+            <stop offset="100%" stop-color="#00C2FF"/>
+          </linearGradient>
+        </defs>
+        <path id="railLeft" d="M 291 0 C 291 130, 420 200, 420 330 C 420 460, 180 530, 180 660 C 180 790, 291 860, 291 900" stroke="#64748B" stroke-width="2.5" fill="none"/>
+        <path id="railRight" d="M 309 0 C 309 130, 438 200, 438 330 C 438 460, 198 530, 198 660 C 198 790, 309 860, 309 900" stroke="#64748B" stroke-width="2.5" fill="none"/>
+        <g id="sleepers"></g>
+        <path id="progressPath" d="M 300 0 C 300 130, 429 200, 429 330 C 429 460, 189 530, 189 660 C 189 790, 300 860, 300 900" stroke="url(#progressGrad)" stroke-width="4" fill="none" stroke-linecap="round" stroke-dasharray="2000" stroke-dashoffset="2000"/>
+        <circle class="railway-pin" data-index="0" cx="300" cy="70" r="8" fill="#0066FF"/>
+        <circle class="railway-pin" data-index="1" cx="429" cy="230" r="8" fill="#0066FF"/>
+        <circle class="railway-pin" data-index="2" cx="189" cy="400" r="8" fill="#0066FF"/>
+        <circle class="railway-pin" data-index="3" cx="429" cy="570" r="8" fill="#0066FF"/>
+        <circle class="railway-pin" data-index="4" cx="189" cy="740" r="8" fill="#0066FF"/>
+        <circle class="railway-pin" data-index="5" cx="300" cy="870" r="8" fill="#0066FF"/>
+      </svg>
+
+      <div class="railway-boxes grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
+        <div class="railway-box from-left md:col-start-1" data-index="0">
+          <div class="service-card">
+            <div class="flex items-start justify-between mb-5">
+              <span class="service-num">01</span>
+              <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand/10 to-cyan/10 flex items-center justify-center text-brand">
+                <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+              </div>
+            </div>
+            <h3 class="font-display font-bold text-lg mb-2">Custom Web Design</h3>
+            <p class="text-slate text-sm leading-relaxed">3D & interactive landing pages that stop the scroll and turn visitors into customers.</p>
+          </div>
+        </div>
+        <div class="railway-box from-right md:col-start-2" data-index="1">
+          <div class="service-card">
+            <div class="flex items-start justify-between mb-5">
+              <span class="service-num">02</span>
+              <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand/10 to-cyan/10 flex items-center justify-center text-brand">
+                <i data-lucide="code-2" class="w-5 h-5"></i>
+              </div>
+            </div>
+            <h3 class="font-display font-bold text-lg mb-2">Full-Stack Development</h3>
+            <p class="text-slate text-sm leading-relaxed">Fast, scalable React & modern web apps engineered for performance and growth.</p>
+          </div>
+        </div>
+        <div class="railway-box from-left md:col-start-1" data-index="2">
+          <div class="service-card">
+            <div class="flex items-start justify-between mb-5">
+              <span class="service-num">03</span>
+              <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand/10 to-cyan/10 flex items-center justify-center text-brand">
+                <i data-lucide="shopping-bag" class="w-5 h-5"></i>
+              </div>
+            </div>
+            <h3 class="font-display font-bold text-lg mb-2">E-Commerce Storefronts</h3>
+            <p class="text-slate text-sm leading-relaxed">High-converting online stores with frictionless checkout and mobile-first UX.</p>
+          </div>
+        </div>
+        <div class="railway-box from-right md:col-start-2" data-index="3">
+          <div class="service-card">
+            <div class="flex items-start justify-between mb-5">
+              <span class="service-num">04</span>
+              <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand/10 to-cyan/10 flex items-center justify-center text-brand">
+                <i data-lucide="palette" class="w-5 h-5"></i>
+              </div>
+            </div>
+            <h3 class="font-display font-bold text-lg mb-2">UI/UX & Brand Identity</h3>
+            <p class="text-slate text-sm leading-relaxed">Clean interfaces, memorable logos, and scalable design systems that feel premium.</p>
+          </div>
+        </div>
+        <div class="railway-box from-left md:col-start-1" data-index="4">
+          <div class="service-card">
+            <div class="flex items-start justify-between mb-5">
+              <span class="service-num">05</span>
+              <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand/10 to-cyan/10 flex items-center justify-center text-brand">
+                <i data-lucide="gauge" class="w-5 h-5"></i>
+              </div>
+            </div>
+            <h3 class="font-display font-bold text-lg mb-2">Speed & SEO Optimization</h3>
+            <p class="text-slate text-sm leading-relaxed">Core Web Vitals tuned and Google ranking setup so you're found and you're fast.</p>
+          </div>
+        </div>
+        <div class="railway-box from-right md:col-start-2" data-index="5">
+          <div class="service-card">
+            <div class="flex items-start justify-between mb-5">
+              <span class="service-num">06</span>
+              <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand/10 to-cyan/10 flex items-center justify-center text-brand">
+                <i data-lucide="bot" class="w-5 h-5"></i>
+              </div>
+            </div>
+            <h3 class="font-display font-bold text-lg mb-2">AI Chatbots & Automations</h3>
+            <p class="text-slate text-sm leading-relaxed">Lead-capture workflows and smart assistants that convert visitors 24/7.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ FEATURED WORK ============ -->
+<section id="work" class="py-20 md:py-28 bg-white">
+  <div class="max-w-7xl mx-auto px-5 md:px-8">
+    <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-6 mb-10 reveal">
+      <div>
+        <div class="section-label mb-4">Featured Work</div>
+        <h2 class="font-display font-extrabold text-3xl md:text-5xl tracking-tightest max-w-2xl">
+          Websites that <span class="grad-text">perform.</span>
+        </h2>
+      </div>
+      <p class="text-slate max-w-md">A selection of recent live builds across fitness, e-commerce, business, and beauty — each engineered for speed and conversions.</p>
+    </div>
+
+    <div id="filterTabs" class="flex flex-wrap gap-2 mb-10 reveal">
+      <button class="filter-btn active" data-filter="all">All</button>
+      <button class="filter-btn" data-filter="fitness">Fitness & Gyms</button>
+      <button class="filter-btn" data-filter="ecom">E-Commerce</button>
+      <button class="filter-btn" data-filter="business">Business Websites</button>
+      <button class="filter-btn" data-filter="salon">Beauty & Salon</button>
+    </div>
+
+    <div id="projectsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-6"></div>
+  </div>
+</section>
+
+<!-- ============ HOW WE BUILD ============ -->
+<section id="how-we-build" class="py-20 md:py-28 bg-ice overflow-hidden">
+  <div class="max-w-7xl mx-auto px-5 md:px-8">
+    <div class="text-center mb-14 reveal">
+      <div class="section-label justify-center mb-4">Our Creation Process</div>
+      <h2 class="font-display font-extrabold text-3xl md:text-5xl tracking-tightest max-w-3xl mx-auto">
+        How We Turn Code Into <span class="grad-text">High-Converting Websites</span>
+      </h2>
+      <p class="text-slate mt-5 max-w-2xl mx-auto">Watch a website come to life in real time — from raw code to wireframe to a blazing-fast, SEO-ready launch.</p>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-5 gap-10 items-center">
+      <div class="lg:col-span-3 reveal">
+        <div class="laptop-stage">
+          <div id="laptop" class="laptop">
+            <div class="laptop-screen">
+              <div class="laptop-display">
+                <div class="screen-stage stage-code active" data-stage="1">
+                  <div class="code-status-pill">Writing Clean Code...</div>
+                  <div id="laptopCodeLines"></div>
+                </div>
+                <div class="screen-stage stage-wireframe" data-stage="2">
+                  <div class="wf-el wf-nav" data-label="Navbar"></div>
+                  <div class="wf-el wf-hero-block" data-label="3D Hero"></div>
+                  <div class="wf-cards-row">
+                    <div class="wf-el" data-label="Card"></div>
+                    <div class="wf-el" data-label="Card"></div>
+                    <div class="wf-el" data-label="Card"></div>
+                  </div>
+                  <div class="wf-el wf-cta" data-label="CTA"></div>
+                </div>
+                <div class="screen-stage stage-live" data-stage="3">
+                  <div class="spark"></div>
+                  <div class="spark"></div>
+                  <div class="spark"></div>
+                  <div class="spark"></div>
+                  <div class="live-nav">
+                    <div class="live-logo"></div>
+                    <div class="live-nav-item"></div>
+                    <div class="live-nav-item"></div>
+                    <div class="live-nav-item"></div>
+                  </div>
+                  <div class="live-hero">
+                    <div class="live-hero-title"></div>
+                    <div class="live-hero-sub"></div>
+                    <div class="live-hero-btn">Get Started</div>
+                  </div>
+                  <div class="live-cards">
+                    <div class="live-card">
+                      <div class="live-card-img"></div>
+                      <div class="live-card-line"></div>
+                      <div class="live-card-line short"></div>
+                    </div>
+                    <div class="live-card">
+                      <div class="live-card-img"></div>
+                      <div class="live-card-line"></div>
+                      <div class="live-card-line short"></div>
+                    </div>
+                    <div class="live-card">
+                      <div class="live-card-img"></div>
+                      <div class="live-card-line"></div>
+                      <div class="live-card-line short"></div>
+                    </div>
+                  </div>
+                  <div class="live-badge live-badge-speed">
+                    <i data-lucide="zap" class="w-3 h-3"></i>
+                    99+ Speed Score
+                  </div>
+                  <div class="live-badge live-badge-live">Website Live ✓</div>
+                </div>
+              </div>
+            </div>
+            <div class="laptop-base"></div>
+            <div id="laptopShadow" class="laptop-shadow"></div>
+          </div>
+        </div>
+
+        <div class="laptop-controls">
+          <button id="playPauseBtn" class="ctrl-btn primary">
+            <i data-lucide="pause" class="w-3.5 h-3.5" id="playPauseIcon"></i>
+            <span id="playPauseLabel">Pause</span>
+          </button>
+          <button id="replayBtn" class="ctrl-btn">
+            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+            Replay
+          </button>
+          <button id="stepBtn" class="ctrl-btn">
+            <i data-lucide="skip-forward" class="w-3.5 h-3.5"></i>
+            Next Step
+          </button>
+        </div>
+      </div>
+
+      <div class="lg:col-span-2 space-y-3">
+        <div class="step-card reveal" data-step="1">
+          <div class="flex items-start gap-4">
+            <span class="step-num">01</span>
+            <div>
+              <h3 class="font-display font-bold text-lg mb-1">Strategy & Wireframe</h3>
+              <p class="text-slate text-sm leading-relaxed">We map your goals, audience, and conversion paths into a clean blueprint before writing a single line of code.</p>
+            </div>
+          </div>
+        </div>
+        <div class="step-card reveal" data-step="2">
+          <div class="flex items-start gap-4">
+            <span class="step-num">02</span>
+            <div>
+              <h3 class="font-display font-bold text-lg mb-1">Custom Coding & 3D Motion</h3>
+              <p class="text-slate text-sm leading-relaxed">Hand-coded React, Tailwind, and Three.js scenes — no templates, no bloat, just fast and unforgettable.</p>
+            </div>
+          </div>
+        </div>
+        <div class="step-card reveal" data-step="3">
+          <div class="flex items-start gap-4">
+            <span class="step-num">03</span>
+            <div>
+              <h3 class="font-display font-bold text-lg mb-1">Speed & SEO Optimization</h3>
+              <p class="text-slate text-sm leading-relaxed">Core Web Vitals tuned, schema markup added, and every image compressed for 95+ Lighthouse scores.</p>
+            </div>
+          </div>
+        </div>
+        <div class="step-card reveal" data-step="4">
+          <div class="flex items-start gap-4">
+            <span class="step-num">04</span>
+            <div>
+              <h3 class="font-display font-bold text-lg mb-1">Launch & Google Indexing</h3>
+              <p class="text-slate text-sm leading-relaxed">We deploy, submit to Google Search Console, and monitor your site as it starts ranking and converting.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ REAL RESULTS ============ -->
+<section id="results" class="py-20 md:py-28 bg-white">
+  <div class="max-w-7xl mx-auto px-5 md:px-8">
+    <div class="text-center mb-14 reveal">
+      <div class="section-label justify-center mb-4">Why Businesses Upgrade With Us</div>
+      <h2 class="font-display font-extrabold text-3xl md:text-5xl tracking-tightest max-w-3xl mx-auto">
+        Built for Speed, Google Ranking & <span class="grad-text">Customer Growth</span>
+      </h2>
+      <p class="text-slate mt-5 max-w-2xl mx-auto">Real performance data from Buildryon launches — measured in leads, speed, and conversions.</p>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div class="chart-card reveal">
+        <div class="flex items-start justify-between mb-4 flex-wrap gap-3">
+          <div>
+            <h3 class="font-display font-bold text-xl mb-1">Client Leads & Traffic Growth</h3>
+            <p class="text-slate text-sm">Monthly customer inquiries — Before vs. After Buildryon</p>
+          </div>
+          <div class="pill">
+            <i data-lucide="trending-up" class="w-3.5 h-3.5 text-brand"></i>
+            <span class="grad-text font-extrabold">+240%</span> Increase
+          </div>
+        </div>
+
+        <div class="relative" style="height: 260px;">
+          <svg class="chart-svg" viewBox="0 0 500 260" preserveAspectRatio="none">
+            <defs>
+              <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#0066FF" stop-opacity="0.4"/>
+                <stop offset="100%" stop-color="#0066FF" stop-opacity="0"/>
+              </linearGradient>
+              <linearGradient id="lineGrad" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#0066FF"/>
+                <stop offset="100%" stop-color="#00C2FF"/>
+              </linearGradient>
+            </defs>
+            <g stroke="#E2E8F0" stroke-width="1" stroke-dasharray="3 3">
+              <line x1="40" y1="40" x2="490" y2="40"/>
+              <line x1="40" y1="100" x2="490" y2="100"/>
+              <line x1="40" y1="160" x2="490" y2="160"/>
+              <line x1="40" y1="220" x2="490" y2="220"/>
+            </g>
+            <g fill="#94A3B8" font-size="10" font-family="Inter, sans-serif">
+              <text x="30" y="44" text-anchor="end">200</text>
+              <text x="30" y="104" text-anchor="end">150</text>
+              <text x="30" y="164" text-anchor="end">100</text>
+              <text x="30" y="224" text-anchor="end">50</text>
+            </g>
+            <path class="chart-path chart-before" d="M 60 200 L 140 195 L 220 190 L 300 185 L 380 180 L 460 175" stroke="#94A3B8" stroke-width="2" stroke-dasharray="5 5"/>
+            <path class="chart-area chart-after-area" d="M 60 210 L 140 180 L 220 140 L 300 95 L 380 60 L 460 30 L 460 240 L 60 240 Z" fill="url(#areaGrad)"/>
+            <path class="chart-path chart-after-line" d="M 60 210 L 140 180 L 220 140 L 300 95 L 380 60 L 460 30" stroke="url(#lineGrad)" stroke-width="3"/>
+            <g class="chart-dots">
+              <circle class="chart-dot" cx="60" cy="210" r="5" fill="#fff" stroke="#0066FF" stroke-width="2.5" data-month="Month 1" data-value="30"/>
+              <circle class="chart-dot" cx="140" cy="180" r="5" fill="#fff" stroke="#0066FF" stroke-width="2.5" data-month="Month 2" data-value="60"/>
+              <circle class="chart-dot" cx="220" cy="140" r="5" fill="#fff" stroke="#0066FF" stroke-width="2.5" data-month="Month 3" data-value="100"/>
+              <circle class="chart-dot" cx="300" cy="95" r="5" fill="#fff" stroke="#0066FF" stroke-width="2.5" data-month="Month 4" data-value="145"/>
+              <circle class="chart-dot" cx="380" cy="60" r="5" fill="#fff" stroke="#0066FF" stroke-width="2.5" data-month="Month 5" data-value="180"/>
+              <circle class="chart-dot" cx="460" cy="30" r="5" fill="#fff" stroke="#00C2FF" stroke-width="2.5" data-month="Month 6" data-value="210"/>
+            </g>
+            <g fill="#64748B" font-size="10" font-family="Inter, sans-serif">
+              <text x="60" y="255" text-anchor="middle">M1</text>
+              <text x="140" y="255" text-anchor="middle">M2</text>
+              <text x="220" y="255" text-anchor="middle">M3</text>
+              <text x="300" y="255" text-anchor="middle">M4</text>
+              <text x="380" y="255" text-anchor="middle">M5</text>
+              <text x="460" y="255" text-anchor="middle">M6</text>
+            </g>
+          </svg>
+          <div id="chartTooltip" class="chart-tooltip"></div>
+        </div>
+
+        <div class="flex items-center gap-5 mt-4 text-xs font-medium">
+          <div class="flex items-center gap-2">
+            <span class="w-6 h-0.5 bg-gradient-to-r from-brand to-cyan rounded"></span>
+            <span class="text-slate">After Buildryon</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="w-6 h-0.5 bg-slate-400 rounded" style="border-top: 1px dashed #94A3B8;"></span>
+            <span class="text-slate">Before (Template Site)</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="chart-card reveal">
+        <div class="mb-6">
+          <h3 class="font-display font-bold text-xl mb-1">Website Speed & Performance</h3>
+          <p class="text-slate text-sm">How Buildryon sites stack up against the industry average</p>
+        </div>
+        <div>
+          <div class="mb-5">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-sm font-semibold">Load Time</span>
+              <span class="text-xs text-slate">Lower is better</span>
+            </div>
+            <div class="progress-row">
+              <span class="progress-label">Buildryon</span>
+              <div class="progress-track"><div class="progress-fill brand" data-width="18"></div></div>
+              <span class="progress-value brand">0.8s</span>
+            </div>
+            <div class="progress-row">
+              <span class="progress-label">Industry Avg</span>
+              <div class="progress-track"><div class="progress-fill muted" data-width="90"></div></div>
+              <span class="progress-value muted">4.5s</span>
+            </div>
+          </div>
+          <div class="mb-5">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-sm font-semibold">Google Lighthouse Score</span>
+              <span class="text-xs text-slate">Out of 100</span>
+            </div>
+            <div class="progress-row">
+              <span class="progress-label">Buildryon</span>
+              <div class="progress-track"><div class="progress-fill brand" data-width="99"></div></div>
+              <span class="progress-value brand">99/100</span>
+            </div>
+            <div class="progress-row">
+              <span class="progress-label">Industry Avg</span>
+              <div class="progress-track"><div class="progress-fill muted" data-width="62"></div></div>
+              <span class="progress-value muted">62/100</span>
+            </div>
+          </div>
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-sm font-semibold">Mobile Conversion Boost</span>
+              <span class="text-xs text-slate">After launch</span>
+            </div>
+            <div class="progress-row">
+              <span class="progress-label">Buildryon</span>
+              <div class="progress-track"><div class="progress-fill brand" data-width="68"></div></div>
+              <span class="progress-value brand">+68%</span>
+            </div>
+            <div class="progress-row">
+              <span class="progress-label">Industry Avg</span>
+              <div class="progress-track"><div class="progress-fill muted" data-width="15"></div></div>
+              <span class="progress-value muted">+12%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PROCESS / METRICS ============ -->
+<section id="process" class="py-20 md:py-24 bg-ice">
+  <div class="max-w-7xl mx-auto px-5 md:px-8">
+    <div class="metrics-strip rounded-3xl p-8 md:p-14 relative">
+      <div class="relative grid grid-cols-2 lg:grid-cols-4 gap-8 md:gap-6 text-center">
+        <div class="reveal">
+          <div class="font-display font-extrabold text-4xl md:text-5xl tracking-tightest grad-text">
+            <span class="counter" data-target="99">0</span>+
+          </div>
+          <p class="text-slate text-sm mt-2 font-medium">Lighthouse Speed Score</p>
+        </div>
+        <div class="reveal">
+          <div class="font-display font-extrabold text-4xl md:text-5xl tracking-tightest grad-text">
+            <span class="counter" data-target="100">0</span>%
+          </div>
+          <p class="text-slate text-sm mt-2 font-medium">Mobile Responsive</p>
+        </div>
+        <div class="reveal">
+          <div class="font-display font-extrabold text-4xl md:text-5xl tracking-tightest grad-text">24/7</div>
+          <p class="text-slate text-sm mt-2 font-medium">Direct Support</p>
+        </div>
+        <div class="reveal">
+          <div class="font-display font-extrabold text-4xl md:text-5xl tracking-tightest grad-text">
+            <span class="counter" data-target="14">0</span>d
+          </div>
+          <p class="text-slate text-sm mt-2 font-medium">Fast Turnaround</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ FAQ ============ -->
+<section id="faq" class="py-20 md:py-28 bg-white">
+  <div class="max-w-4xl mx-auto px-5 md:px-8">
+    <div class="text-center mb-12 reveal">
+      <div class="section-label justify-center mb-4">Questions & Answers</div>
+      <h2 class="font-display font-extrabold text-3xl md:text-5xl tracking-tightest">
+        Frequently Asked <span class="grad-text">Questions</span>
+      </h2>
+      <p class="text-slate mt-4 max-w-xl mx-auto">Everything you need to know before starting a project with Buildryon.</p>
+    </div>
+
+    <div class="space-y-3">
+      <div class="faq-item reveal">
+        <div class="faq-q"><span>How much does a website cost?</span><i data-lucide="plus" class="faq-icon w-5 h-5"></i></div>
+        <div class="faq-a">Every project is scoped based on your goals, pages, and features. We offer transparent packages starting from simple marketing sites to full-stack web apps and 3D experiences. You'll receive a fixed quote after our free discovery call — no surprises.</div>
+      </div>
+      <div class="faq-item reveal">
+        <div class="faq-q"><span>How long does delivery take?</span><i data-lucide="plus" class="faq-icon w-5 h-5"></i></div>
+        <div class="faq-a">Most marketing websites ship in 2–3 weeks. Larger builds with custom functionality or 3D scenes typically take 4–6 weeks. We share a clear timeline upfront and keep you updated at every milestone.</div>
+      </div>
+      <div class="faq-item reveal">
+        <div class="faq-q"><span>Will my website be mobile responsive?</span><i data-lucide="plus" class="faq-icon w-5 h-5"></i></div>
+        <div class="faq-a">Absolutely. Every Buildryon site is built mobile-first, tested across iOS and Android devices, and tuned for touch interactions and fast loading on cellular networks. 100% responsive is our baseline, not an add-on.</div>
+      </div>
+      <div class="faq-item reveal">
+        <div class="faq-q"><span>Will my site rank on Google?</span><i data-lucide="plus" class="faq-icon w-5 h-5"></i></div>
+        <div class="faq-a">Yes. We bake in technical SEO from day one — semantic HTML, schema markup, optimized Core Web Vitals, sitemap, robots.txt, and on-page SEO structure. You'll launch with a site Google actually loves to crawl.</div>
+      </div>
+      <div class="faq-item reveal">
+        <div class="faq-q"><span>Do you use templates or build custom?</span><i data-lucide="plus" class="faq-icon w-5 h-5"></i></div>
+        <div class="faq-a">100% custom. We don't reskin templates. Every Buildryon site is hand-coded to match your brand, goals, and performance targets — which is why our sites consistently score 95+ on Lighthouse.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ CONTACT ============ -->
+<section id="contact" class="py-20 md:py-28 bg-ice">
+  <div class="max-w-4xl mx-auto px-5 md:px-8">
+    <div class="text-center mb-12 reveal">
+      <div class="section-label justify-center mb-4">Start a Project</div>
+      <h2 class="font-display font-extrabold text-3xl md:text-5xl tracking-tightest">
+        Let's Build Something <span class="grad-text">Great Together.</span>
+      </h2>
+      <p class="text-slate mt-4 max-w-xl mx-auto">Tell us about your project and we'll get back within 24 hours with next steps.</p>
+    </div>
+
+    <form id="contactForm" class="bg-white rounded-3xl p-6 md:p-10 reveal border border-navy/5">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-sm font-semibold mb-2">Your Name</label>
+          <input type="text" name="name" required class="form-input" placeholder="Jane Doe" />
+        </div>
+        <div>
+          <label class="block text-sm font-semibold mb-2">Email Address</label>
+          <input type="email" name="email" required class="form-input" placeholder="jane@company.com" />
+        </div>
+      </div>
+      <div class="mt-4">
+        <label class="block text-sm font-semibold mb-2">Project Type</label>
+        <select name="projectType" id="projectType" required class="form-input">
+          <option value="">Select a service…</option>
+          <option>Custom Web Design</option>
+          <option>Full-Stack Web Development</option>
+          <option>E-Commerce Storefront</option>
+          <option>UI/UX & Brand Identity</option>
+          <option>Speed & SEO Optimization</option>
+          <option>AI Chatbots & Automations</option>
+          <option>Other</option>
+        </select>
+      </div>
+      <div class="mt-4">
+        <label class="block text-sm font-semibold mb-2">Tell us about your project</label>
+        <textarea name="message" required rows="5" class="form-input resize-none" placeholder="Goals, timeline, references…"></textarea>
+      </div>
+      <button type="submit" class="mt-6 w-full md:w-auto grad-btn text-white font-semibold px-8 py-3.5 rounded-full inline-flex items-center justify-center gap-2">
+        Send Inquiry
+        <i data-lucide="send" class="w-4 h-4"></i>
+      </button>
+    </form>
+
+    <div id="thankYou" class="hidden mt-6 bg-gradient-to-br from-brand/5 to-cyan/5 border border-brand/20 rounded-2xl p-8 text-center">
+      <div class="w-14 h-14 mx-auto rounded-full bg-gradient-to-br from-brand to-cyan flex items-center justify-center mb-4">
+        <i data-lucide="check" class="w-7 h-7 text-white"></i>
+      </div>
+      <h3 class="font-display font-bold text-xl mb-2">Thanks — we got it!</h3>
+      <p class="text-slate">Your inquiry is in our inbox. We'll reply within 24 hours with next steps.</p>
+    </div>
+
+    <div class="text-center mt-12 reveal">
+      <p class="text-slate text-sm font-medium mb-4">Prefer to reach out directly? We're everywhere.</p>
+      <div class="contact-social">
+        <a href="mailto:buildryon@gmail.com" class="contact-link" data-channel="email">
+          <i data-lucide="mail" class="w-4 h-4 text-brand"></i>
+          Email
+        </a>
+        <a href="https://wa.me/918638736905" target="_blank" rel="noopener noreferrer" class="contact-link" data-channel="whatsapp">
+          <i data-lucide="message-circle" class="w-4 h-4 text-[#25D366]"></i>
+          WhatsApp
+        </a>
+        <a href="https://www.instagram.com/buildryon/?hl=en" target="_blank" rel="noopener noreferrer" class="contact-link" data-channel="instagram">
+          <span class="brand-logo">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#E1306C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
+              <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
+              <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
+            </svg>
+          </span>
+          Instagram
+        </a>
+        <a href="https://www.linkedin.com/in/aaravv-gupta-592123450/" target="_blank" rel="noopener noreferrer" class="contact-link" data-channel="linkedin">
+          <span class="brand-logo">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="#0A66C2">
+              <path d="M20.45 20.45h-3.55v-5.57c0-1.33-.03-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.36V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.12 2.06 2.06 0 0 1 0 4.12zM7.12 20.45H3.56V9h3.56v11.45zM22.22 0H1.77C.79 0 0 .77 0 1.72v20.55C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.72C24 .77 23.2 0 22.22 0z"/>
+            </svg>
+          </span>
+          LinkedIn
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ FOOTER ============ -->
+<footer class="bg-navy text-white py-10">
+  <div class="max-w-7xl mx-auto px-5 md:px-8 flex flex-col md:flex-row items-center justify-between gap-4">
+    <div class="flex items-center gap-2.5">
+      <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-brand to-cyan flex items-center justify-center">
+        <svg viewBox="0 0 24 24" class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="8 6 2 12 8 18"></polyline>
+          <polyline points="16 6 22 12 16 18"></polyline>
+        </svg>
+      </div>
+      <span class="font-display font-extrabold text-lg tracking-tightest">
+        <span class="text-white">BUILD</span><span class="grad-text">RYON</span>
+      </span>
+    </div>
+    <p class="text-sm text-white/60">© 2026 Buildryon. Crafted with precision.</p>
+    <div class="flex items-center gap-3">
+      <a href="mailto:buildryon@gmail.com" class="footer-social w-10 h-10 rounded-full bg-white/5 hover:bg-white/15 flex items-center justify-center transition" data-channel="email"><i data-lucide="mail" class="w-4 h-4 text-white/70"></i></a>
+      <a href="https://www.instagram.com/buildryon/?hl=en" target="_blank" rel="noopener noreferrer" class="footer-social w-10 h-10 rounded-full bg-white/5 hover:bg-white/15 flex items-center justify-center transition" data-channel="instagram">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-white/70">
+          <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
+          <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
+          <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
+        </svg>
+      </a>
+      <a href="https://www.linkedin.com/in/aaravv-gupta-592123450/" target="_blank" rel="noopener noreferrer" class="footer-social w-10 h-10 rounded-full bg-white/5 hover:bg-white/15 flex items-center justify-center transition" data-channel="linkedin">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" class="text-white/70">
+          <path d="M20.45 20.45h-3.55v-5.57c0-1.33-.03-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.36V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.12 2.06 2.06 0 0 1 0 4.12zM7.12 20.45H3.56V9h3.56v11.45zM22.22 0H1.77C.79 0 0 .77 0 1.72v20.55C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.72C24 .77 23.2 0 22.22 0z"/>
+        </svg>
+      </a>
+      <a href="https://wa.me/918638736905" target="_blank" rel="noopener noreferrer" class="footer-social w-10 h-10 rounded-full bg-white/5 hover:bg-white/15 flex items-center justify-center transition" data-channel="whatsapp"><i data-lucide="message-circle" class="w-4 h-4 text-white/70"></i></a>
+    </div>
+  </div>
+</footer>
+
+<!-- ============ FLOATING WHATSAPP BUTTON ============ -->
+<a href="https://wa.me/918638736905" target="_blank" rel="noopener noreferrer" 
+   class="fixed bottom-6 right-6 z-50 w-14 h-14 bg-[#25D366] rounded-full flex items-center justify-center shadow-lg hover:scale-110 transition-transform duration-300 group"
+   aria-label="Contact us on WhatsApp">
+  <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="white" class="group-hover:rotate-12 transition-transform duration-300">
+    <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
+  </svg>
+</a>
+
+<!-- ============ SCRIPTS ============ -->
+<script>
+  /* ============================================================
+     PROJECT DATA — your 4 live demo websites with real thumbnails
+     Place these 4 image files next to index.html:
+       ironpulse.jpg | novatech.jpg | aura.jpg | glow-grace.jpg
+     If an image is missing, the CSS mockup shows automatically.
+     ============================================================ */
+  const myProjects = [
+    {
+      title: "IronPulse Fitness Club",
+      category: "fitness",
+      categoryLabel: "Fitness & Gyms",
+      description: "High-energy modern gym website with membership plans, class schedules, trainers, and mobile-first free-trial booking.",
+      tags: ["React", "Tailwind", "Booking"],
+      link: "https://remix-fitness-freaks-448012134990.asia-southeast1.run.app",
+      image: "ironpulse.jpg",
+      mockup: `
+        <div class="mini-browser" style="background:#0a0f1a">
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:6px 8px;border-bottom:1px solid rgba(255,255,255,.08)">
+            <div style="font-family:'Plus Jakarta Sans';font-weight:800;font-size:9px;color:#fff">IRON<span style="color:#F97316">PULSE</span></div>
+            <div style="display:flex;gap:6px;font-size:6px;color:#94A3B8"><span>Home</span><span>Classes</span><span>Trainers</span><span>Booking</span></div>
+            <div style="background:#F97316;color:#fff;font-size:6px;font-weight:700;padding:3px 6px;border-radius:3px">BOOK FREE TRIAL</div>
+          </div>
+          <div style="padding:10px 10px 6px">
+            <div style="font-size:6px;letter-spacing:.1em;color:#22C55E;font-weight:700;margin-bottom:4px">IRONPULSE FITNESS CLUB</div>
+            <div style="font-family:'Plus Jakarta Sans';font-weight:800;font-size:13px;color:#fff;line-height:1.15">ELEVATE YOUR<br>ATHLETIC JOURNEY</div>
+            <div style="margin-top:6px;width:56px;height:13px;background:#F97316;border-radius:3px"></div>
+          </div>
+          <div style="display:flex;gap:6px;padding:8px 10px;margin-top:auto">
+            <div style="flex:1;background:#111827;border-radius:4px;height:36px;border:1px solid rgba(255,255,255,.06)"></div>
+            <div style="flex:1;background:#111827;border-radius:4px;height:36px;border-top:2px solid #F97316"></div>
+            <div style="flex:1;background:#111827;border-radius:4px;height:36px;border-top:2px solid #22C55E"></div>
+          </div>
+        </div>`
+    },
+    {
+      title: "NovaTech Mobile Hub",
+      category: "ecom",
+      categoryLabel: "E-Commerce",
+      description: "Modern electronics storefront built for fast checkout, clean product filtering, discount badges, and mobile browsing.",
+      tags: ["Next.js", "Stripe", "Filters"],
+      link: "https://m-b-mobile.vercel.app",
+      image: "novatech.jpg",
+      mockup: `
+        <div class="mini-browser" style="background:#0B1220">
+          <div style="background:#0066FF;color:#fff;font-size:6px;text-align:center;padding:4px;font-weight:600">Free e-commerce electronics and mobile Store. Shop now</div>
+          <div style="display:flex;align-items:center;gap:6px;padding:6px 8px;background:#0d1526">
+            <div style="font-family:'Plus Jakarta Sans';font-weight:800;font-size:9px;color:#fff">NOVA<span style="color:#00C2FF">TECH</span></div>
+            <div style="flex:1;background:#1a2438;border-radius:3px;height:11px;border:1px solid rgba(255,255,255,.08)"></div>
+            <div style="width:11px;height:11px;border-radius:3px;background:#1a2438"></div>
+          </div>
+          <div style="background:#0066FF;display:flex;gap:8px;padding:4px 8px;font-size:6px;color:#fff;font-weight:700"><span>NEW YORK</span><span>ELECTRONICS</span><span>SMARTPHONE</span></div>
+          <div style="padding:7px;display:grid;grid-template-columns:repeat(4,1fr);gap:5px;flex:1">
+            <div style="position:relative;background:#131c30;border-radius:4px;padding:4px;border:1px solid rgba(255,255,255,.05)">
+              <div style="position:absolute;top:2px;left:2px;background:#0066FF;color:#fff;font-size:5px;font-weight:700;border-radius:999px;padding:1px 4px">-30%</div>
+              <div style="height:30px;border-radius:3px;background:linear-gradient(135deg,#1e1b4b,#6d28d9 55%,#0ea5e9)"></div>
+              <div style="font-size:5.5px;color:#cbd5e1;margin-top:3px;font-weight:600">iPhone 12</div>
+              <div style="font-size:6px;color:#fff;font-weight:700;margin-top:2px">$1,480</div>
+            </div>
+            <div style="position:relative;background:#131c30;border-radius:4px;padding:4px;border:1px solid rgba(255,255,255,.05)">
+              <div style="position:absolute;top:2px;left:2px;background:#0066FF;color:#fff;font-size:5px;font-weight:700;border-radius:999px;padding:1px 4px">-20%</div>
+              <div style="height:30px;border-radius:3px;background:linear-gradient(135deg,#312e81,#7c3aed 50%,#c084fc)"></div>
+              <div style="font-size:5.5px;color:#cbd5e1;margin-top:3px;font-weight:600">iPhone 13</div>
+              <div style="font-size:6px;color:#fff;font-weight:700;margin-top:2px">$1,460</div>
+            </div>
+            <div style="position:relative;background:#131c30;border-radius:4px;padding:4px;border:1px solid rgba(255,255,255,.05)">
+              <div style="position:absolute;top:2px;left:2px;background:#0066FF;color:#fff;font-size:5px;font-weight:700;border-radius:999px;padding:1px 4px">-30%</div>
+              <div style="height:30px;border-radius:3px;background:linear-gradient(135deg,#e2e8f0,#94a3b8 55%,#0ea5e9)"></div>
+              <div style="font-size:5.5px;color:#cbd5e1;margin-top:3px;font-weight:600">iPhone 18</div>
+              <div style="font-size:6px;color:#fff;font-weight:700;margin-top:2px">$1,650</div>
+            </div>
+            <div style="position:relative;background:#131c30;border-radius:4px;padding:4px;border:1px solid rgba(255,255,255,.05)">
+              <div style="position:absolute;top:2px;left:2px;background:#0066FF;color:#fff;font-size:5px;font-weight:700;border-radius:999px;padding:1px 4px">-30%</div>
+              <div style="height:30px;border-radius:3px;background:linear-gradient(135deg,#0f172a,#334155 50%,#38bdf8)"></div>
+              <div style="font-size:5.5px;color:#cbd5e1;margin-top:3px;font-weight:600">iPhone Plus</div>
+              <div style="font-size:6px;color:#fff;font-weight:700;margin-top:2px">$1,550</div>
+              <div style="margin-top:3px;background:#0066FF;color:#fff;font-size:5px;font-weight:700;text-align:center;border-radius:2px;padding:2px 0">ADD TO CART</div>
+            </div>
+          </div>
+        </div>`
+    },
+    {
+      title: "Aura Event Studio",
+      category: "business",
+      categoryLabel: "Business Websites",
+      description: "Luxury wedding & corporate event agency website engineered for elegant storytelling, fast loads, and local SEO visibility.",
+      tags: ["React", "SEO", "Animations"],
+      link: "https://aura-event-studio.ai.studio",
+      image: "aura.jpg",
+      mockup: `
+        <div class="mini-browser" style="background:#171310">
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-bottom:1px solid rgba(201,162,39,.15)">
+            <div style="font-family:Georgia,serif;font-size:11px;letter-spacing:.18em;color:#fff">AURA
+              <div style="font-size:5px;letter-spacing:.25em;color:#C9A227;font-family:'Inter',sans-serif">EVENT STUDIO</div>
+            </div>
+            <div style="display:flex;gap:6px;font-size:6px;color:#d6cfc4"><span>Weddings</span><span>Corporate</span><span>Gallery</span></div>
+            <div style="background:#C9A227;color:#171310;font-size:6px;font-weight:700;padding:3px 7px;border-radius:2px">Get Quote</div>
+          </div>
+          <div style="text-align:center;padding:20px 12px 14px;position:relative">
+            <div style="position:absolute;inset:8px;border:1px solid rgba(201,162,39,.2);border-radius:2px;pointer-events:none"></div>
+            <div style="font-family:Georgia,serif;font-size:14px;color:#fff;line-height:1.25;letter-spacing:.03em">LUXURY WEDDING &amp;<br>CORPORATE EVENT</div>
+            <div style="font-size:6px;color:#b8b0a4;margin:7px 0 10px">Luxury wedding and corporate event agency website.</div>
+            <div style="display:inline-block;background:#C9A227;color:#171310;font-size:6px;font-weight:700;padding:4px 12px;border-radius:2px;letter-spacing:.1em">BOOK CONSULTATION</div>
+          </div>
+          <div style="margin-top:auto;height:10px;background:linear-gradient(90deg,transparent,rgba(201,162,39,.25),transparent)"></div>
+        </div>`
+    },
+    {
+      title: "Glow & Grace Beauty Palour",
+      category: "salon",
+      categoryLabel: "Beauty & Salon",
+      description: "Calm, elegant beauty parlour website with curated service menu, bridal packages, and one-tap appointment booking.",
+      tags: ["Tailwind", "Booking", "SEO"],
+      link: "https://glow-grace-beauty-parlour-r3pnszu63-aaravvgupta2-afks-projects.vercel.app/",
+      image: "glow-grace.jpg",
+      mockup: `
+        <div class="mini-browser" style="background:#f7f3ee">
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 8px;background:#faf6f0;border-bottom:1px solid #e8e0d5">
+            <div style="font-family:Georgia,serif;font-weight:700;font-size:9px;color:#3d2b3a">Glow &amp; Grace</div>
+            <div style="display:flex;align-items:center;gap:6px">
+              <div style="background:#4a2c3d;color:#fff;font-size:6px;font-weight:700;padding:3px 7px;border-radius:3px">Book Now</div>
+              <div style="width:10px;height:2px;background:#3d2b3a;border-radius:2px"></div>
+            </div>
+          </div>
+          <div style="background:linear-gradient(135deg,#5b3a4a,#7a4a5e);padding:12px 10px;flex:1">
+            <div style="font-size:5.5px;letter-spacing:.14em;color:#e8c87a;font-weight:700;margin-bottom:5px">SIVASAGAR, ASSAM · EST. 2016</div>
+            <div style="font-family:Georgia,serif;font-size:14px;color:#fff;line-height:1.15">Reveal Your<br>Natural Glow</div>
+            <div style="font-size:6px;color:#e9d5dd;margin:6px 0 9px;line-height:1.5;max-width:90%">Unhurried hair styling, botanical facials, and luminous bridal makeup in a calm, sunlit sanctuary.</div>
+            <div style="display:flex;gap:5px">
+              <div style="background:#e8c87a;color:#3d2b3a;font-size:6px;font-weight:700;padding:4px 8px;border-radius:3px">Book Appointment</div>
+              <div style="border:1px solid rgba(255,255,255,.5);color:#fff;font-size:6px;font-weight:600;padding:4px 8px;border-radius:3px">Explore Services →</div>
+            </div>
+          </div>
+        </div>`
+    },
+  ];
+
+  const grid = document.getElementById('projectsGrid');
+  function renderProjects(filter = 'all') {
+    grid.innerHTML = '';
+    const list = filter === 'all' ? myProjects : myProjects.filter(p => p.category === filter);
+    list.forEach((p, i) => {
+      const card = document.createElement('div');
+      card.className = 'project-card reveal in';
+      card.style.animation = `fadeUp .5s ease ${i * 0.08}s both`;
+      const thumbContent = p.image
+        ? `<img src="${p.image}" alt="${p.title} preview" class="thumb-img" loading="lazy"
+             onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" />
+           <div class="mockup-fallback" style="display:none;">${p.mockup}</div>`
+        : p.mockup;
+      card.innerHTML = `
+        <div class="project-thumb">
+          ${thumbContent}
+          <div class="absolute top-3 left-3 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-white/90 text-navy border border-navy/10">${p.categoryLabel}</div>
+        </div>
+        <div class="p-6">
+          <h3 class="font-display font-bold text-xl mb-2">${p.title}</h3>
+          <p class="text-slate text-sm leading-relaxed mb-4">${p.description}</p>
+          <div class="flex flex-wrap gap-1.5 mb-5">
+            ${p.tags.map(t => `<span class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-ice text-navy border border-navy/5">${t}</span>`).join('')}
+          </div>
+          <a href="${p.link}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 text-sm font-semibold text-brand hover:text-cyan transition">
+            View Project <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
+          </a>
+        </div>
+      `;
+      grid.appendChild(card);
+    });
+    if (window.lucide) lucide.createIcons();
+  }
+  renderProjects();
+
+  document.querySelectorAll('#filterTabs .filter-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#filterTabs .filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderProjects(btn.dataset.filter);
+    });
+  });
+
+  /* ---------- TYPED HEADLINE ---------- */
+  const words = ['Fast', '3D', 'High-Converting'];
+  const typedEl = document.getElementById('typed');
+  let wi = 0, ci = 0, deleting = false;
+  function typeLoop() {
+    const word = words[wi];
+    if (!deleting) {
+      typedEl.textContent = word.slice(0, ++ci);
+      if (ci === word.length) { deleting = true; setTimeout(typeLoop, 1400); return; }
+    } else {
+      typedEl.textContent = word.slice(0, --ci);
+      if (ci === 0) { deleting = false; wi = (wi + 1) % words.length; }
+    }
+    setTimeout(typeLoop, deleting ? 55 : 110);
+  }
+  typeLoop();
+
+  /* ---------- HERO CODE TYPING ---------- */
+  const codeLines = [
+    { html: `<span class="c">// buildryon.com</span>` },
+    { html: `<span class="t">&lt;section</span> <span class="a">class</span>=<span class="v">"hero"</span><span class="t">&gt;</span>` },
+    { html: `  <span class="t">&lt;h1&gt;</span>Grow Faster<span class="t">&lt;/h1&gt;</span>` },
+    { html: `  <span class="t">&lt;button</span> <span class="a">class</span>=<span class="v">"cta"</span><span class="t">&gt;</span>` },
+    { html: `    Start Project` },
+    { html: `  <span class="t">&lt;/button&gt;</span>` },
+    { html: `<span class="t">&lt;/section&gt;</span>` },
+    { html: `` },
+    { html: `<span class="k">const</span> site = <span class="s">buildryon</span>({` },
+    { html: `  speed: <span class="v">99</span>,` },
+    { html: `  mobile: <span class="v">true</span>,` },
+    { html: `  threeD: <span class="v">true</span>` },
+    { html: `});` },
+  ];
+  const codeContainer = document.getElementById('codeLines');
+  let lineIdx = 0;
+  let currentLineEl = null;
+
+  function typeCode() {
+    if (lineIdx >= codeLines.length) {
+      setTimeout(() => {
+        codeContainer.innerHTML = '';
+        lineIdx = 0;
+        currentLineEl = null;
+        typeCode();
+      }, 2500);
+      return;
+    }
+    const line = codeLines[lineIdx];
+    if (!currentLineEl) {
+      currentLineEl = document.createElement('div');
+      currentLineEl.className = 'code-line typing-caret';
+      codeContainer.appendChild(currentLineEl);
+    }
+    currentLineEl.classList.remove('typing-caret');
+    currentLineEl.innerHTML = line.html;
+    lineIdx++;
+    currentLineEl = null;
+    const panel = document.getElementById('codePanel');
+    panel.scrollTop = panel.scrollHeight;
+    setTimeout(typeCode, 220);
+  }
+  typeCode();
+
+  /* ---------- HERO UI PREVIEW MORPH ---------- */
+  const uiPreview = document.getElementById('uiPreview');
+  function morphLoop() {
+    uiPreview.classList.add('live');
+    setTimeout(() => {
+      uiPreview.classList.remove('live');
+      setTimeout(morphLoop, 1200);
+    }, 3200);
+  }
+  morphLoop();
+
+  /* ---------- HERO BROWSER TILT ---------- */
+  const browser = document.getElementById('browserMock');
+  const heroSection = browser.closest('section');
+  heroSection.addEventListener('mousemove', (e) => {
+    const r = browser.getBoundingClientRect();
+    const cx = r.left + r.width / 2;
+    const cy = r.top + r.height / 2;
+    const dx = (e.clientX - cx) / r.width;
+    const dy = (e.clientY - cy) / r.height;
+    browser.style.transform = `rotateX(${6 - dy * 8}deg) rotateY(${-8 + dx * 10}deg)`;
+  });
+  heroSection.addEventListener('mouseleave', () => {
+    browser.style.transform = `rotateX(6deg) rotateY(-8deg)`;
+  });
+  heroSection.addEventListener('touchmove', (e) => {
+    const t = e.touches[0];
+    const r = browser.getBoundingClientRect();
+    const cx = r.left + r.width / 2;
+    const cy = r.top + r.height / 2;
+    const dx = (t.clientX - cx) / r.width;
+    const dy = (t.clientY - cy) / r.height;
+    browser.style.transform = `rotateX(${6 - dy * 6}deg) rotateY(${-8 + dx * 8}deg)`;
+  }, { passive: true });
+
+  /* ---------- THREE.JS HERO ---------- */
+  (function initThree() {
+    const canvas = document.getElementById('hero-canvas');
+    const container = canvas.parentElement;
+    const isMobile = window.innerWidth < 768;
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(50, container.clientWidth / container.clientHeight, 0.1, 100);
+    camera.position.set(0, 0, 6);
+
+    const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: !isMobile });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1.5 : 2));
+    renderer.setSize(container.clientWidth, container.clientHeight);
+
+    const torusGeo = new THREE.TorusKnotGeometry(1.1, 0.35, isMobile ? 64 : 128, isMobile ? 12 : 24);
+    const torusMat = new THREE.MeshPhysicalMaterial({
+      color: 0x0066FF, metalness: 0.3, roughness: 0.15,
+      transmission: 0.55, thickness: 1.2, clearcoat: 1,
+      clearcoatRoughness: 0.1, emissive: 0x003399, emissiveIntensity: 0.25,
+    });
+    const torus = new THREE.Mesh(torusGeo, torusMat);
+    scene.add(torus);
+
+    const cubes = [];
+    const cubeCount = isMobile ? 4 : 8;
+    const cubeGeo = new THREE.BoxGeometry(0.35, 0.35, 0.35);
+    for (let i = 0; i < cubeCount; i++) {
+      const mat = new THREE.MeshPhysicalMaterial({
+        color: i % 2 === 0 ? 0x00C2FF : 0x0066FF,
+        metalness: 0.1, roughness: 0.1, transmission: 0.85,
+        thickness: 0.5, transparent: true, opacity: 0.85,
+      });
+      const cube = new THREE.Mesh(cubeGeo, mat);
+      const angle = (i / cubeCount) * Math.PI * 2;
+      const radius = 2 + Math.random() * 0.6;
+      cube.position.set(Math.cos(angle) * radius, (Math.random() - 0.5) * 2, Math.sin(angle) * radius - 1);
+      cube.userData = { angle, radius, speed: 0.15 + Math.random() * 0.2, ySpeed: 0.3 + Math.random() * 0.3 };
+      scene.add(cube);
+      cubes.push(cube);
+    }
+
+    const lightNodes = [];
+    const nodeCount = isMobile ? 3 : 6;
+    const nodeGeo = new THREE.SphereGeometry(0.06, 12, 12);
+    for (let i = 0; i < nodeCount; i++) {
+      const mat = new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0x00C2FF : 0xFFFFFF });
+      const node = new THREE.Mesh(nodeGeo, mat);
+      node.userData = { angle: (i / nodeCount) * Math.PI * 2, radius: 2.2 + Math.random() * 0.5, speed: 0.4 + Math.random() * 0.3 };
+      scene.add(node);
+      lightNodes.push(node);
+    }
+
+    scene.add(new THREE.AmbientLight(0xffffff, 0.6));
+    const keyLight = new THREE.DirectionalLight(0x00C2FF, 1.2);
+    keyLight.position.set(3, 3, 4); scene.add(keyLight);
+    const fillLight = new THREE.DirectionalLight(0x0066FF, 0.8);
+    fillLight.position.set(-3, -2, 2); scene.add(fillLight);
+    const rimLight = new THREE.PointLight(0xFFFFFF, 0.6);
+    rimLight.position.set(0, 2, 5); scene.add(rimLight);
+
+    let targetX = 0, targetY = 0;
+    container.addEventListener('mousemove', (e) => {
+      const rect = container.getBoundingClientRect();
+      targetX = ((e.clientX - rect.left) / rect.width - 0.5) * 0.6;
+      targetY = ((e.clientY - rect.top) / rect.height - 0.5) * 0.6;
+    });
+    container.addEventListener('touchmove', (e) => {
+      const t = e.touches[0];
+      const rect = container.getBoundingClientRect();
+      targetX = ((t.clientX - rect.left) / rect.width - 0.5) * 0.6;
+      targetY = ((t.clientY - rect.top) / rect.height - 0.5) * 0.6;
+    }, { passive: true });
+
+    function onResize() {
+      const w = container.clientWidth, h = container.clientHeight;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    }
+    window.addEventListener('resize', onResize);
+
+    let t = 0;
+    function animate() {
+      t += 0.01;
+      torus.rotation.x += 0.004;
+      torus.rotation.y += 0.006;
+      torus.rotation.y += (targetX * 0.5 - torus.rotation.y * 0.01);
+      torus.rotation.x += (-targetY * 0.3 - torus.rotation.x * 0.01);
+
+      cubes.forEach(c => {
+        c.userData.angle += 0.003 * c.userData.speed;
+        c.position.x = Math.cos(c.userData.angle) * c.userData.radius;
+        c.position.z = Math.sin(c.userData.angle) * c.userData.radius - 1;
+        c.position.y += Math.sin(t * c.userData.ySpeed) * 0.003;
+        c.rotation.x += 0.008; c.rotation.y += 0.01;
+      });
+
+      lightNodes.forEach(n => {
+        n.userData.angle += 0.01 * n.userData.speed;
+        n.position.x = Math.cos(n.userData.angle) * n.userData.radius;
+        n.position.z = Math.sin(n.userData.angle) * n.userData.radius - 1;
+        n.position.y = Math.sin(n.userData.angle * 2) * 0.8;
+      });
+
+      renderer.render(scene, camera);
+      requestAnimationFrame(animate);
+    }
+    animate();
+  })();
+
+  /* ---------- FAQ ---------- */
+  document.querySelectorAll('.faq-item').forEach(item => {
+    item.querySelector('.faq-q').addEventListener('click', () => {
+      const isOpen = item.classList.contains('open');
+      document.querySelectorAll('.faq-item').forEach(i => i.classList.remove('open'));
+      if (!isOpen) item.classList.add('open');
+    });
+  });
+
+  /* ---------- COUNTERS ---------- */
+  const counters = document.querySelectorAll('.counter');
+  const counterObs = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        const el = entry.target;
+        const target = +el.dataset.target;
+        let cur = 0;
+        const step = Math.max(1, Math.ceil(target / 50));
+        const tick = () => {
+          cur += step;
+          if (cur >= target) { el.textContent = target; return; }
+          el.textContent = cur;
+          requestAnimationFrame(tick);
+        };
+        tick();
+        counterObs.unobserve(el);
+      }
+    });
+  }, { threshold: 0.4 });
+  counters.forEach(c => counterObs.observe(c));
+
+  /* ---------- REVEAL ON SCROLL ---------- */
+  const revealObs = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        e.target.classList.add('in');
+        revealObs.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.12 });
+  document.querySelectorAll('.reveal').forEach(el => revealObs.observe(el));
+
+  /* ---------- MOBILE DRAWER ---------- */
+  const drawer = document.getElementById('drawer');
+  const overlay = document.getElementById('drawerOverlay');
+  const openDrawer = () => { drawer.classList.add('open'); overlay.classList.add('open'); };
+  const closeDrawer = () => { drawer.classList.remove('open'); overlay.classList.remove('open'); };
+  document.getElementById('menuBtn').addEventListener('click', openDrawer);
+  document.getElementById('closeDrawer').addEventListener('click', closeDrawer);
+  overlay.addEventListener('click', closeDrawer);
+  document.querySelectorAll('.drawer-link').forEach(l => l.addEventListener('click', closeDrawer));
+
+  /* ---------- CONTACT FORM (FORMSPREE) ---------- */
+  document.getElementById('contactForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    const form = e.target;
+    const submitBtn = form.querySelector('button[type="submit"]');
+    const originalBtnText = submitBtn.innerHTML;
+
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = 'Sending... <i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i>';
+    if (window.lucide) lucide.createIcons();
+
+    const formData = new FormData(form);
+
+    try {
+      const response = await fetch("https://formspree.io/f/mdezyegk", {
+        method: "POST",
+        body: formData,
+        headers: { 'Accept': 'application/json' }
+      });
+
+      if (response.ok) {
+        form.classList.add('hidden');
+        document.getElementById('thankYou').classList.remove('hidden');
+        form.reset();
+        window.scrollTo({ top: document.getElementById('contact').offsetTop - 80, behavior: 'smooth' });
+      } else {
+        const data = await response.json();
+        const errorMsg = data.errors ? data.errors.map(err => err.message).join(', ') : "Unknown error";
+        alert("Oops! There was a problem submitting your form: " + errorMsg);
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = originalBtnText;
+        if (window.lucide) lucide.createIcons();
+      }
+    } catch (error) {
+      alert("Oops! There was a problem submitting your form. Please check your internet connection.");
+      submitBtn.disabled = false;
+      submitBtn.innerHTML = originalBtnText;
+      if (window.lucide) lucide.createIcons();
+    }
+  });
+
+  /* ---------- LUCIDE INIT ---------- */
+  if (window.lucide) lucide.createIcons();
+
+  /* ---------- FADE-UP KEYFRAME ---------- */
+  const style = document.createElement('style');
+  style.textContent = `@keyframes fadeUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }`;
+  document.head.appendChild(style);
+
+  /* ============================================================
+     LAPTOP ANIMATION STATE MACHINE
+     ============================================================ */
+  (function initLaptopAnimation() {
+    const stages = document.querySelectorAll('.screen-stage');
+    const stepCards = document.querySelectorAll('.step-card');
+    const playPauseBtn = document.getElementById('playPauseBtn');
+    const playPauseIcon = document.getElementById('playPauseIcon');
+    const playPauseLabel = document.getElementById('playPauseLabel');
+    const replayBtn = document.getElementById('replayBtn');
+    const stepBtn = document.getElementById('stepBtn');
+    const laptop = document.getElementById('laptop');
+    const laptopShadow = document.getElementById('laptopShadow');
+
+    const stageDurations = { 1: 4500, 2: 3500, 3: 4500 };
+    let currentStage = 1;
+    let isPlaying = true;
+    let stageTimer = null;
+
+    const laptopCodeLines = [
+      { html: `<span class="c">// Building your website...</span>` },
+      { html: `<span class="k">import</span> { motion } <span class="k">from</span> <span class="s">'framer-motion'</span>;` },
+      { html: `<span class="k">import</span> * <span class="k">as</span> THREE <span class="k">from</span> <span class="s">'three'</span>;` },
+      { html: `` },
+      { html: `<span class="k">const</span> <span class="s">Hero</span> = () =&gt; {` },
+      { html: `  <span class="k">return</span> (` },
+      { html: `    <span class="t">&lt;section</span> <span class="a">className</span>=<span class="v">"hero"</span><span class="t">&gt;</span>` },
+      { html: `      <span class="t">&lt;Canvas3D</span> <span class="a">model</span>=<span class="v">"torus"</span> <span class="t">/&gt;</span>` },
+      { html: `      <span class="t">&lt;h1&gt;</span>Grow Faster<span class="t">&lt;/h1&gt;</span>` },
+      { html: `      <span class="t">&lt;CTA</span> <span class="a">variant</span>=<span class="v">"primary"</span> <span class="t">/&gt;</span>` },
+      { html: `    <span class="t">&lt;/section&gt;</span>` },
+      { html: `  );` },
+      { html: `};` },
+      { html: `` },
+      { html: `<span class="c">// ✓ Optimized for 99+ Lighthouse</span>` },
+    ];
+
+    const laptopCodeContainer = document.getElementById('laptopCodeLines');
+    let laptopLineIdx = 0;
+    let laptopCurrentLineEl = null;
+    let laptopTypingInterval = null;
+
+    function startLaptopTyping() {
+      laptopCodeContainer.innerHTML = '';
+      laptopLineIdx = 0;
+      laptopCurrentLineEl = null;
+      typeLaptopLine();
+    }
+
+    function typeLaptopLine() {
+      if (laptopLineIdx >= laptopCodeLines.length) return;
+      const line = laptopCodeLines[laptopLineIdx];
+      if (!laptopCurrentLineEl) {
+        laptopCurrentLineEl = document.createElement('div');
+        laptopCurrentLineEl.className = 'code-line typing-caret';
+        laptopCodeContainer.appendChild(laptopCurrentLineEl);
+      }
+      laptopCurrentLineEl.classList.remove('typing-caret');
+      laptopCurrentLineEl.innerHTML = line.html;
+      laptopLineIdx++;
+      laptopCurrentLineEl = null;
+      laptopTypingInterval = setTimeout(typeLaptopLine, 180);
+    }
+
+    function stopLaptopTyping() {
+      if (laptopTypingInterval) {
+        clearTimeout(laptopTypingInterval);
+        laptopTypingInterval = null;
+      }
+    }
+
+    function setStage(num) {
+      currentStage = num;
+      stages.forEach(s => { s.classList.toggle('active', +s.dataset.stage === num); });
+      stepCards.forEach(card => {
+        const step = +card.dataset.step;
+        if (num === 1) card.classList.toggle('active', step === 1);
+        else if (num === 2) card.classList.toggle('active', step === 2);
+        else if (num === 3) card.classList.toggle('active', step === 3 || step === 4);
+      });
+      if (num === 2) {
+        const wfEls = document.querySelectorAll('.stage-wireframe .wf-el');
+        wfEls.forEach((el, i) => { el.style.transitionDelay = `${i * 0.12}s`; });
+      }
+      if (num === 1) { startLaptopTyping(); } else { stopLaptopTyping(); }
+    }
+
+    function advanceStage() {
+      const next = currentStage >= 3 ? 1 : currentStage + 1;
+      setStage(next);
+      scheduleNext();
+    }
+
+    function scheduleNext() {
+      if (stageTimer) clearTimeout(stageTimer);
+      if (!isPlaying) return;
+      stageTimer = setTimeout(advanceStage, stageDurations[currentStage]);
+    }
+
+    function play() {
+      isPlaying = true;
+      playPauseIcon.setAttribute('data-lucide', 'pause');
+      playPauseLabel.textContent = 'Pause';
+      if (window.lucide) lucide.createIcons();
+      scheduleNext();
+    }
+
+    function pause() {
+      isPlaying = false;
+      if (stageTimer) clearTimeout(stageTimer);
+      playPauseIcon.setAttribute('data-lucide', 'play');
+      playPauseLabel.textContent = 'Play';
+      if (window.lucide) lucide.createIcons();
+    }
+
+    playPauseBtn.addEventListener('click', () => { if (isPlaying) pause(); else play(); });
+    replayBtn.addEventListener('click', () => { setStage(1); if (!isPlaying) play(); else scheduleNext(); });
+    stepBtn.addEventListener('click', () => {
+      const next = currentStage >= 3 ? 1 : currentStage + 1;
+      setStage(next);
+      if (isPlaying) scheduleNext();
+    });
+
+    setStage(1);
+    scheduleNext();
+
+    const laptopStage = document.querySelector('.laptop-stage');
+    laptopStage.addEventListener('mousemove', (e) => {
+      const r = laptopStage.getBoundingClientRect();
+      const dx = (e.clientX - r.left) / r.width - 0.5;
+      const dy = (e.clientY - r.top) / r.height - 0.5;
+      laptop.style.transform = `rotateX(${-dy * 8}deg) rotateY(${dx * 10}deg)`;
+      laptopShadow.style.transform = `translateX(${dx * 20}px) scale(${1 + Math.abs(dx) * 0.1})`;
+    });
+    laptopStage.addEventListener('mouseleave', () => {
+      laptop.style.transform = `rotateX(0) rotateY(0)`;
+      laptopShadow.style.transform = `translateX(0) scale(1)`;
+    });
+    laptopStage.addEventListener('touchmove', (e) => {
+      const t = e.touches[0];
+      const r = laptopStage.getBoundingClientRect();
+      const dx = (t.clientX - r.left) / r.width - 0.5;
+      const dy = (t.clientY - r.top) / r.height - 0.5;
+      laptop.style.transform = `rotateX(${-dy * 6}deg) rotateY(${dx * 8}deg)`;
+    }, { passive: true });
+  })();
+
+  /* ============================================================
+     CHARTS & PROGRESS BARS
+     ============================================================ */
+  (function initCharts() {
+    const chartCard = document.querySelector('#results .chart-card');
+    const chartPaths = document.querySelectorAll('.chart-path');
+    const chartArea = document.querySelector('.chart-area');
+    const chartDots = document.querySelectorAll('.chart-dot');
+    const tooltip = document.getElementById('chartTooltip');
+
+    const chartObs = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          chartPaths.forEach(p => p.classList.add('animate'));
+          if (chartArea) chartArea.classList.add('animate');
+          chartDots.forEach((d, i) => { setTimeout(() => d.classList.add('animate'), 800 + i * 120); });
+          chartObs.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.3 });
+    if (chartCard) chartObs.observe(chartCard);
+
+    chartDots.forEach(dot => {
+      dot.addEventListener('mouseenter', () => {
+        const month = dot.getAttribute('data-month');
+        const value = dot.getAttribute('data-value');
+        tooltip.textContent = `${month}: ${value} leads`;
+        tooltip.classList.add('show');
+        const rect = chartCard.getBoundingClientRect();
+        const svgRect = dot.closest('svg').getBoundingClientRect();
+        const cx = +dot.getAttribute('cx');
+        const cy = +dot.getAttribute('cy');
+        const x = svgRect.left + (cx / 500) * svgRect.width - rect.left;
+        const y = svgRect.top + (cy / 260) * svgRect.height - rect.top;
+        tooltip.style.left = `${x}px`;
+        tooltip.style.top = `${y - 36}px`;
+        tooltip.style.transform = 'translateX(-50%)';
+      });
+      dot.addEventListener('mouseleave', () => { tooltip.classList.remove('show'); });
+    });
+
+    const progressObs = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          const fills = entry.target.querySelectorAll('.progress-fill');
+          fills.forEach((f, i) => { setTimeout(() => { f.style.width = f.dataset.width + '%'; }, i * 120); });
+          progressObs.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.3 });
+    const progressSection = document.querySelector('#results .chart-card:nth-child(2)');
+    if (progressSection) progressObs.observe(progressSection);
+  })();
+
+  /* ============================================================
+     S-CURVE RAILWAY TRACK — SCROLL-DRIVEN
+     ============================================================ */
+  (function initRailwayTrack() {
+    const svg = document.getElementById('railwaySvg');
+    if (!svg) return;
+
+    const sleepersGroup = document.getElementById('sleepers');
+    const progressPath = document.getElementById('progressPath');
+    const pins = Array.from(document.querySelectorAll('.railway-pin'));
+    const boxes = Array.from(document.querySelectorAll('.railway-box'));
+    const container = document.getElementById('railwayContainer');
+
+    function generateSleepers() {
+      const path = document.getElementById('railLeft');
+      const pathLength = path.getTotalLength();
+      const numSleepers = 30;
+      for (let i = 0; i < numSleepers; i++) {
+        const distance = (i / numSleepers) * pathLength;
+        const point = path.getPointAtLength(distance);
+        const nextPoint = path.getPointAtLength(distance + 1);
+        const angle = Math.atan2(nextPoint.y - point.y, nextPoint.x - point.x) + Math.PI / 2;
+        const sleeperLength = 24;
+        const x1 = point.x - Math.cos(angle) * sleeperLength / 2;
+        const y1 = point.y - Math.sin(angle) * sleeperLength / 2;
+        const x2 = point.x + Math.cos(angle) * sleeperLength / 2;
+        const y2 = point.y + Math.sin(angle) * sleeperLength / 2;
+        const sleeper = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+        sleeper.setAttribute('x1', x1);
+        sleeper.setAttribute('y1', y1);
+        sleeper.setAttribute('x2', x2);
+        sleeper.setAttribute('y2', y2);
+        sleeper.setAttribute('stroke', '#CBD5E1');
+        sleeper.setAttribute('stroke-width', '3');
+        sleeper.setAttribute('stroke-linecap', 'round');
+        sleepersGroup.appendChild(sleeper);
+      }
+    }
+
+    generateSleepers();
+
+    function onScroll() {
+      const rect = container.getBoundingClientRect();
+      const vh = window.innerHeight;
+      const total = rect.height + vh;
+      const raw = 1 - (rect.bottom / total);
+      const progress = Math.max(0, Math.min(1, raw));
+
+      const pathLength = progressPath.getTotalLength();
+      progressPath.style.strokeDashoffset = pathLength * (1 - progress);
+
+      const thresholds = [0.1, 0.25, 0.4, 0.55, 0.7, 0.85];
+      boxes.forEach((box, i) => {
+        if (progress >= thresholds[i]) {
+          box.classList.add('arrived');
+          if (pins[i]) pins[i].classList.add('visible');
+        }
+      });
+    }
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+  })();
+</script>
+
+</body>
+</html>
